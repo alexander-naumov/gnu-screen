@@ -51,7 +51,7 @@
 #include "resize.h"
 #include "termcap.h"
 #include "tty.h"
-#include "win.h"
+#include "winmsg.h"
 
 /* CSI parsing status */
 enum {
@@ -733,7 +733,7 @@ void GotoPos(int x2, int y2)
 
 	/* Calculate the cost to move the cursor to the right x position */
 	costx = EXPENSIVE;
-	if (x1 >= 0) {		/* relativ x positioning only if we know where we are */
+	if (x1 >= 0) {		/* relativee x positioning only if we know where we are */
 		if (dx > 0) {
 			if (D_CRI && (dx > 1 || !D_ND)) {
 				costx = CalcCost(tgoto(D_CRI, 0, dx));
@@ -1696,7 +1696,7 @@ void ShowHStatus(char *str)
 }
 
 /*
- *  Refreshes the harstatus of the fore window. Shouldn't be here...
+ *  Refreshes the hardstatus of the fore window. Shouldn't be here...
  */
 void RefreshHStatus(void)
 {
@@ -2147,10 +2147,13 @@ void SetXtermOSC(int i, char *s, char *t)
 {
 	static char *oscs[][2] = {
 		{WT_FLAG ";", "screen"},	/* set window title */
+		{"10;", ""},	/* foreground RGB */
 		{"11;", ""},	/* background RGB */
+		{"12;", ""},	/* cursor RGB */
 		{"20;", ""},	/* background */
 		{"39;", "black"},	/* default foreground (black?) */
-		{"49;", "white"}	/* default background (white?) */
+		{"49;", "white"},	/* default background (white?) */
+		{"52;", ""},	/* manipulate selection data */
 	};
 
 	if (!D_CXT)
@@ -2172,7 +2175,7 @@ void SetXtermOSC(int i, char *s, char *t)
 
 void ClearAllXtermOSC(void)
 {
-	for (int i = 4; i >= 0; i--)
+	for (int i = 7; i >= 0; i--)
 		SetXtermOSC(i, NULL, "\a");
 	if (D_xtermosc[0])
 		AddStr("\033[23;" WT_FLAG "t");	/* unstack titles (xterm patch #251) */

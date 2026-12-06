@@ -1,7 +1,7 @@
 #ifndef SCREEN_PROCESS_H
 #define SCREEN_PROCESS_H
 
-#include "win.h"
+#include "winmsgbuf.h"
 
 void  InitKeytab (void);
 void  ProcessInput (char *, size_t);
@@ -17,7 +17,7 @@ int   Parse (char *, int, char **, int *);
 void  SetEscape (struct acluser *, int, int);
 void  DoScreen (char *, char **);
 int   IsNumColon (char *, char *, int);
-void  ShowWindows (int);
+void  ShowWindows (struct action *, int);
 char *AddWindows (WinMsgBufContext *, int, int, int);
 char *AddWindowFlags (char *, int, Window *);
 char *AddOtherUsers (char *, int, Window *);

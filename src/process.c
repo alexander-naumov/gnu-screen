@@ -58,6 +58,7 @@
 #include "logfile.h"
 #include "mark.h"
 #include "misc.h"
+#include "nethack.h"
 #include "resize.h"
 #include "search.h"
 #include "socket.h"
@@ -66,7 +67,7 @@
 #include "tty.h"
 #include "utmp.h"
 #include "viewport.h"
-#include "win.h"
+#include "winmsg.h"
 
 
 static int CheckArgNum(int, char **);
@@ -117,7 +118,7 @@ char NullStr[] = "";
 struct plop plop_tab[MAX_PLOP_DEFS];
 
 #ifndef PTY_MODE
-#define PTY_MODE 0622
+#define PTY_MODE 0620
 #endif
 
 int TtyMode = PTY_MODE;
@@ -957,7 +958,7 @@ static void DoCommandMultiinput(struct action *act)
 			if (p)
 				p->w_miflag = p->w_miflag ? 0 : 1;
 			else
-				ShowWindows(n);
+				ShowWindows(act, n);
 		}
 	}
 
@@ -1337,7 +1338,7 @@ static void DoCommandAt(struct action *act)
 	default:
 		{
 			int ch;
-			int i;
+			int i = 0;
 
 			n++;
 			ch = args[0][n];
@@ -1353,7 +1354,7 @@ static void DoCommandAt(struct action *act)
 					 * while looping through windows, we have fore AND
 					 * display context. This will confuse users who try to
 					 * set up loops inside of loops, but often allows to do
-					 * what you mean, even when you adress your context wrong.
+					 * what you mean, even when you address your context wrong.
 					 */
 					i = 0;
 					/* XXX: other displays? */
@@ -1570,7 +1571,7 @@ static void DoCommandWindows(struct action *act)
 	if (args[0])
 		ShowWindowsX(args[0]);
 	else
-		ShowWindows(-1);
+		ShowWindows(act, -1);
 }
 
 static void DoCommandVersion(struct action *act)
@@ -3395,6 +3396,22 @@ static void DoCommandCompacthist(struct action *act)
 		OutputMsg(0, "%scompacting history lines", compacthist ? "" : "not ");
 }
 
+#ifdef NETHACK
+static void DoCommandNethack(struct action *act)
+{
+	int msgok = display && !*rc_name;
+
+	if (ParseOnOff(act, &nethackflag) == 0 && msgok)
+		OutputMsg(0, "nethack-style messages %s", nethackflag ? "on" : "off");
+}
+#else
+static void DoCommandNethack(struct action *act)
+{
+	(void)act;
+	Msg(0, "nethack disabled at build time");
+}
+#endif
+
 static void DoCommandHardcopy_append(struct action *act)
 {
 	(void)ParseOnOff(act, &hardcopy_append);
@@ -4239,6 +4256,7 @@ static void DoCommandResize(struct action *act)
 {
 	char **args = act->args;
 	int i = 0;
+	int prompt = 0;
 
 	if (D_forecv->c_slorient == SLICE_UNKN) {
 		OutputMsg(0, "resize: need more than one region");
@@ -4264,8 +4282,13 @@ static void DoCommandResize(struct action *act)
 	}
 	if (*args)
 		ResizeRegions(*args, i);
-	else
-		Input(resizeprompts[i], 20, INP_EVERY, ResizeFin, NULL, i);
+	else {
+		prompt = i;
+		/* With no explicit -h/-v/-b, use split orientation */
+		if ((prompt & (RESIZE_FLAG_H | RESIZE_FLAG_V)) == 0 && D_forecv->c_slorient == SLICE_VERT)
+			prompt |= RESIZE_FLAG_H;
+		Input(resizeprompts[prompt], 20, INP_EVERY, ResizeFin, NULL, i);
+	}
 }
 
 static void DoCommandSetsid(struct action *act)
@@ -5105,6 +5128,9 @@ void DoAction(struct action *act)
 	case RC_COMPACTHIST:
 		DoCommandCompacthist(act);
 		break;
+	case RC_NETHACK:
+		DoCommandNethack(act);
+		break;
 	case RC_HARDCOPY_APPEND:
 		DoCommandHardcopy_append(act);
 		break;
@@ -5297,7 +5323,7 @@ void DoCommand(char **argv, int *argl)
 	const char *cmd = *argv;
 
 	act.quiet = 0;
-	/* For now, we actually treat both 'supress error' and 'suppress normal message' as the
+	/* For now, we actually treat both 'suppress error' and 'suppress normal message' as the
 	 * same, and ignore all messages on either flag. If we wanted to do otherwise, we would
 	 * need to change the definition of 'OutputMsg' slightly. */
 	if (*cmd == '@') {	/* Suppress error */
@@ -5778,7 +5804,7 @@ int IsNumColon(char *s, char *p, int psize)
 void SwitchWindow(Window *window)
 {
 	if (window == NULL) {
-		ShowWindows(-1);
+		ShowWindows(NULL, -1);
 		return;
 	}
 	if (display == NULL) {
@@ -6009,7 +6035,7 @@ char *AddWindows(WinMsgBufContext *wmbc, int len, int flags, int where)
 	cur = GetWindowByNumber(where);
 
 	for (win = (flags & 4) ? cur->w_next : first_window; win; win = win->w_next) {
-		int rend = -1;
+		uint64_t rend = 0;
 		if (win == cur && ss == buf)
 			ss = s;
 		if (win == NULL)
@@ -6041,7 +6067,7 @@ char *AddWindows(WinMsgBufContext *wmbc, int len, int flags, int where)
 		else if ((win->w_silence == SILENCE_FOUND || win->w_silence == SILENCE_DONE)
 			 && renditions[REND_SILENCE] != 0)
 			rend = renditions[REND_SILENCE];
-		if (rend != -1)
+		if (rend != 0)
 			AddWinMsgRend(wmbc->buf, s, rend);
 		sprintf(s, "%d", win->w_number);
 		s += strlen(s);
@@ -6051,7 +6077,7 @@ char *AddWindows(WinMsgBufContext *wmbc, int len, int flags, int where)
 		*s++ = ' ';
 		strncpy(s, cmd, l);
 		s += l;
-		if (rend != -1)
+		if (rend != 0)
 			AddWinMsgRend(wmbc->buf, s, 0);
 	}
 	*s = 0;
@@ -6133,7 +6159,7 @@ char *AddOtherUsers(char *buf, int len, Window *p)
 /* Display window list as a message.  WHERE denotes the active window
  * number; if -1, then the active window will be determined using the
  * current foreground window, if available. */
-void ShowWindows(int where)
+void ShowWindows(struct action *act, int where)
 {
 	const char *buf, *s, *ss;
 
@@ -6159,7 +6185,10 @@ void ShowWindows(int where)
 		}
 	} else
 		ss = buf;
-	Msg(0, "%s", ss);
+	if (!act || !act->quiet)
+	    Msg(0, "%s", ss);
+	else if (queryflag >= 0)
+	    QueryMsg(0, "%s", ss);
 
 	wmbc_free(wmbc);
 	wmb_free(wmb);
@@ -6265,43 +6294,55 @@ static void ShowInfo(void)
 	Msg(0, "%s %d(%s)", buf, wp->w_number, wp->w_title);
 }
 
-static void ShowDInfo(void)
+
+static void
+ShowDInfo(void)
 {
-	char buf[512], *p;
-	int l, w;
+	char   buf[512]  = {0};
+	size_t cap       = sizeof(buf);
+	size_t used      = 0;
+	int n;
+
 	if (display == NULL)
 		return;
-	p = buf;
-	l = 512;
-	sprintf(p, "(%d,%d)", D_width, D_height);
-	w = strlen(p);
-	l -= w;
-	p += w;
-	if (D_encoding) {
-		*p++ = ' ';
-		strncpy(p, EncodingName(D_encoding), l);
-		w = strlen(p);
-		l -= w;
-		p += w;
+
+	n = snprintf(buf + used, cap - used, "(%d,%d)", D_width, D_height);
+	if (n > 0)
+		used += ((size_t)n < cap - used) ? (size_t)n : (cap - used - 1);
+
+	if (D_encoding && used + 1 < cap) {
+		const char *enc = EncodingName(D_encoding);
+		if (enc) {
+			n = snprintf(buf + used, cap - used, " %s", enc);
+			if (n > 0)
+				used += ((size_t)n < cap - used) ? (size_t)n : (cap - used - 1);
+		}
 	}
-	if (D_CXT) {
-		strncpy(p, " xterm", l);
-		w = strlen(p);
-		l -= w;
-		p += w;
+
+	/* Terminal/display capability flags */
+	if (D_CXT && used + 1 < cap) {
+		n = snprintf(buf + used, cap - used, " xterm");
+		if (n > 0)
+			used += ((size_t)n < cap - used) ? (size_t)n : (cap - used - 1);
 	}
-	if (D_hascolor) {
-		strncpy(p, " color", l);
-		w = strlen(p);
-		l -= w;
-		p += w;
+
+	if (D_hascolor && used + 1 < cap) {
+		n = snprintf(buf + used, cap - used, " color");
+		if (n > 0)
+			used += ((size_t)n < cap - used) ? (size_t)n : (cap - used - 1);
 	}
-	if (D_CG0)
-		strncpy(p, " iso2022", l);
-	else if (D_CS0 && *D_CS0)
-		strncpy(p, " altchar", l);
+
+	/* Mutualy exclusive character set mode */
+	if (used + 1 < cap) {
+		if (D_CG0)
+			snprintf(buf + used, cap - used, " iso2022");
+		else if (D_CS0 && *D_CS0)
+			snprintf(buf + used, cap - used, " altchar");
+	}
+
 	Msg(0, "%s", buf);
 }
+
 
 static void AKAFin(char *buf, size_t len, void *data)
 {
@@ -7146,6 +7187,7 @@ static void ResizeFin(char *buf, size_t len, void *data)
 {
 	int ch;
 	int flags = *(int *)data;
+	int prompt = 0;
 	ch = ((unsigned char *)buf)[len];
 	if (ch == 0) {
 		ResizeRegions(buf, flags);
@@ -7163,7 +7205,11 @@ static void ResizeFin(char *buf, size_t len, void *data)
 		flags ^= RESIZE_FLAG_L;
 	else
 		return;
-	inp_setprompt(resizeprompts[flags], NULL);
+	prompt = flags;
+	/* With no explicit -h/-v/-b, use split orientation */
+	if ((prompt & (RESIZE_FLAG_H | RESIZE_FLAG_V)) == 0 && D_forecv->c_slorient == SLICE_VERT)
+		prompt |= RESIZE_FLAG_H;
+	inp_setprompt(resizeprompts[prompt], NULL);
 	*(int *)data = flags;
 	buf[len] = '\034';
 }
@@ -7205,7 +7251,7 @@ void RefreshXtermOSC(void)
 {
 	Window *p = Layer2Window(D_forecv->c_layer);
 
-	for (int i = 4; i >= 0; i--)
+	for (int i = 7; i >= 0; i--)
 		SetXtermOSC(i, p ? p->w_xtermosc[i] : NULL, "\a");
 }
 
@@ -7229,7 +7275,7 @@ void RefreshXtermOSC(void)
  */
 uint64_t ParseAttrColor(char *str, int msgok)
 {
-	uint64_t r;
+	uint64_t r = 0;
 
 	uint32_t attr = 0;
 	uint32_t bg = 0, fg = 0;
@@ -7239,6 +7285,29 @@ uint64_t ParseAttrColor(char *str, int msgok)
 	uint8_t *cm;
 	cl = &fg;
 	cm = &fm;
+
+	while (*str == ' ')
+		str++;
+	switch (*str) {
+	case '+':
+		r = REND_ADD;
+		break;
+	case '-':
+		/* A leading '-' without attributes still resets a colour. */
+		if (str[1] && strchr("dubril", str[1]))
+			r = REND_SUB;
+		break;
+	case '!':
+		r = REND_XOR;
+		break;
+	case '=':
+		r = REND_SET;
+		break;
+	}
+	if (r) {
+		str++;
+		fm = bm = 3;
+	}
 
 	while (*str) {
 		if (*cm < 4) {
@@ -7279,7 +7348,7 @@ uint64_t ParseAttrColor(char *str, int msgok)
 			case '7':
 			case '8':
 			case '9':
-				if (!*cm) *cm = 1;
+				if (!*cm || *cm == 3) *cm = 1;
 				*cl = *cl * 10 + (*str - '0');
 				break;
 			case ';':
@@ -7344,7 +7413,7 @@ uint64_t ParseAttrColor(char *str, int msgok)
 	 *       about upper boundaries.
 	 */
 	if (fm == 4) {
-		if (fg <= 0x03000000)
+		if ((fg & 0x0F000000) == 0x03000000)
 		{
 			fg &= 0x0FFF;
 			fg = ((fg & 0x0F00) << 8) | ((fg & 0x0F0) << 4) | (fg & 0x0F);
@@ -7359,7 +7428,7 @@ uint64_t ParseAttrColor(char *str, int msgok)
 		}
 	}
 	if (bm == 4) {
-		if (bg <= 0x03000000)
+		if ((bg & 0x0F000000) == 0x03000000)
 		{
 			bg &= 0x0FFF;
 			bg = ((bg & 0x0F00) << 8) | ((bg & 0x0F0) << 4) | (bg & 0x0F);
@@ -7374,7 +7443,7 @@ uint64_t ParseAttrColor(char *str, int msgok)
 		}
 	}
 
-	r = (((uint64_t)attr & 0x0FF) << 56);
+	r |= (((uint64_t)attr & 0x0FF) << 56);
 
 	r |= (((uint64_t)bg & 0x0FFFFFF) << 24);
 	r |= ((uint64_t)fg & 0x0FFFFFF);
@@ -7391,16 +7460,17 @@ uint64_t ParseAttrColor(char *str, int msgok)
  *	xx 00 00 00 00 00 00 00 - attr
  *	00 x0 00 00 00 00 00 00 - what kind of background
  *	00 0x 00 00 00 00 00 00 - what kind of foreground
- *	                          0 - default, 1 - base 16; 2 - 256, 4 - truecolor
+ *	                          0 - default, 1 - base 16; 2 - 256, 3 - keep, 4 - truecolor
  *	00 00 xx xx xx 00 00 00 - background
  *	00 00 00 00 00 xx xx xx - foreground
+ *	Spare bits encode REND_ADD/SUB/XOR/SET (see ansi.h).
  *	mc -structure to modify
  */
 void ApplyAttrColor(uint64_t i, struct mchar *mc)
 {
 	uint32_t a, b, f;
 	unsigned char h;
-	a = (0xFF00000000000000 & i) >> 56;
+	a = (0x7F00000000000000 & i) >> 56;
 	b = (0x0000FFFFFF000000 & i) >> 24;
 	f = (0x0000000000FFFFFF & i);
 
@@ -7413,7 +7483,21 @@ void ApplyAttrColor(uint64_t i, struct mchar *mc)
 	if (h & 0x02) f |= 0x02000000;
 	if (h & 0x01) f |= 0x01000000;
 	
-	mc->attr	= a;
-	mc->colorbg	= b;
-	mc->colorfg	= f;
+	switch (i & REND_XOR) {
+	case REND_ADD:
+		mc->attr |= a;
+		break;
+	case REND_SUB:
+		mc->attr &= ~a;
+		break;
+	case REND_XOR:
+		mc->attr ^= a;
+		break;
+	default:
+		mc->attr = a;
+	}
+	if ((i & REND_KEEP_BG) != REND_KEEP_BG)
+		mc->colorbg = b;
+	if ((i & REND_KEEP_FG) != REND_KEEP_FG)
+		mc->colorfg = f;
 }

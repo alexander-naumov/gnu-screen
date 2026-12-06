@@ -42,6 +42,9 @@
 
 char *SaveStr(const char *str)
 {
+	if(str == NULL)
+		Panic(0, "SaveStr() received NULL - possibly failed crypt()");
+
 	char *cp = strdup(str);
 
 	if (cp == NULL)

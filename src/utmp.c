@@ -44,7 +44,7 @@
 
 #include "misc.h"
 #include "tty.h"
-#include "win.h"
+#include "winmsg.h"
 
 /*
  *  we have a suid-root helper app that changes the utmp for us

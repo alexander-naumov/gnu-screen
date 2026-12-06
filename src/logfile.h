@@ -45,7 +45,7 @@ struct Log {
 
 /*
  * open a logfile, The second argument must be NULL, when the named file
- * is already a logfile or must be a appropriatly opened file pointer
+ * is already a logfile or must be a appropriately opened file pointer
  * otherwise.
  * example: l = logfopen(name, islogfile(name) : NULL ? fopen(name, "a"));
  */
@@ -70,6 +70,16 @@ int logfwrite (Log *, char *, size_t);
  * the number of flushed filepointers is returned
  */
 int logfflush (Log *ifany);
+
+/*
+ * a reopen function may be registered here, in case you want to bring your
+ * own (more secure open), it may come along with a private data pointer.
+ * this function is called, whenever logfwrite/logfflush detect that the
+ * file has been (re)moved, truncated or changed by someone else.
+ * if you provide NULL as parameter to logreopen_register, the builtin
+ * reopen function will be reactivated.
+ */
+void logreopen_register (int (*fn) (char *, int, struct Log *) );
 
 /*
  * Your custom reopen function is required to reuse the exact

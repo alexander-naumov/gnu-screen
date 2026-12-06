@@ -35,7 +35,7 @@
 
 #include "fileio.h"
 #include "misc.h"
-#include "win.h"
+#include "winmsg.h"
 
 /* TODO: get rid of global var */
 static Backtick *backticks;

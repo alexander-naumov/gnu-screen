@@ -77,7 +77,7 @@ struct statusposstr {
 
 struct mouse_parse {
 	char sgrmode;			/* non-zero if parsing an SGR sequence */
-	char state;			/* current state of parsing */
+	int state;			/* current state of parsing */
 	int params[3];			/* parsed params: button, x, y */
 };
 
@@ -124,7 +124,7 @@ struct Display {
 					   does not */
 	int   d_bracketed;		/* bracketed paste mode */
 	int   d_cursorstyle;		/* cursor style */
-	int   d_xtermosc[5];		/* osc used */
+	int   d_xtermosc[8];		/* osc used */
 	struct mchar d_lpchar;		/* missing char */
 	struct timeval d_status_time;	/* time of status display */
 	DisplayStatus   d_status;			/* is status displayed? */

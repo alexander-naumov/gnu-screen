@@ -46,14 +46,26 @@
 #include <unistd.h>
 #include <signal.h>
 
+#include <stdlib.h>
+#include <time.h>
+
 #if ENABLE_PAM
   #include <security/pam_appl.h>
 #else
-  #ifdef _PWD_H_
-    #include <pwd.h>
+  /*
+   * pwd.h is already included above, so _PWD_H/_PWD_H_ cannot be used to
+   * choose the password database. Select it explicitly instead.
+   */
+  #if defined(__OpenBSD__)
+    #define SCREEN_PW_BSD 1		/* getpwnam_shadow() */
   #else
     #include <shadow.h>
-  #endif /* PWD_H */
+    #if defined(__has_include)
+      #if __has_include(<crypt.h>)
+        #include <crypt.h>
+      #endif
+    #endif
+  #endif
 #endif
 
 #include "screen.h"
@@ -83,6 +95,7 @@
 #include "utmp.h"
 
 static int CheckPid(pid_t);
+static int ValidateDetachRequest(Message *);
 static void ExecCreate(Message *);
 static void DoCommandMsg(Message *);
 static void FinishAttach(Message *);
@@ -90,6 +103,11 @@ static void FinishDetach(Message *);
 static void AskPassword(Message *);
 static bool CheckPassword(const char *password);
 static void PasswordProcessInput(char *, size_t);
+
+static void KillUnpriv(pid_t pid, int sig) {
+       UserContext();
+       UserReturn(kill(pid, sig));
+}
 
 #define SOCKMODE (S_IWRITE | S_IREAD | (displays ? S_IEXEC : 0) | (multi ? 1 : 0))
 
@@ -148,8 +166,13 @@ int FindSocket(int *fdp, int *nfoundp, int *notherp, char *match)
 	xseteuid(real_uid);
 	xsetegid(real_gid);
 
-	if ((dirp = opendir(SocketPath)) == NULL)
-		Panic(errno, "Cannot opendir %s", SocketPath);
+	if ((dirp = opendir(SocketPath)) == NULL) {
+		if (eff_uid == real_uid) {
+			Panic(errno, "Cannot opendir %s", SocketPath);
+		} else {
+			Panic(0, "Error accessing %s", SocketPath);
+		}
+	}
 
 	slist = NULL;
 	slisttail = &slist;
@@ -183,7 +206,9 @@ int FindSocket(int *fdp, int *nfoundp, int *notherp, char *match)
 			} else
 				cmatch = (*(n + matchlen) == 0);
 		}
-		sprintf(SocketPath + sdirlen, "/%s", name);
+        if (sdirlen + 1 + strlen(name) >= sizeof(SocketPath))
+            continue;   /* skip entry — path would be too long */
+        snprintf(SocketPath + sdirlen, sizeof(SocketPath) - sdirlen, "/%s", name);
 
 		errno = 0;
 		if (stat(SocketPath, &st)) {
@@ -434,14 +459,19 @@ void SendCreateMsg(char *sty, struct NewWindow *nwin)
 	int s;
 	Message m;
 	char *p;
-	size_t len, n;
+	size_t len, n, used;
 	char **av;
 
 	if (strlen(sty) > FILENAME_MAX)
 		sty[FILENAME_MAX] = 0;
 	if (strlen(sty) > 2 * MAXSTR - 1)
 		sty[2 * MAXSTR - 1] = 0;
-	sprintf(SocketPath + strlen(SocketPath), "/%s", sty);
+
+	used = strlen(SocketPath);
+	if (used + 1 + strlen(sty) >= sizeof(SocketPath))
+	    Panic(0, "Socket path too long.");
+	snprintf(SocketPath + used, sizeof(SocketPath) - used, "/%s", sty);
+
 	if ((s = MakeClientSocket(1)) == -1)
 		exit(1);
 	memset((char *)&m, 0, sizeof(Message));
@@ -563,6 +593,20 @@ static int CheckPid(pid_t pid)
 	return UserStatus();
 }
 
+static int ValidateDetachRequest(Message *m)
+{
+	pid_t pid;
+
+	if (m->type != MSG_DETACH && m->type != MSG_POW_DETACH)
+		return -1;
+	pid = m->m.detach.dpid;
+	if (CheckPid(pid)) {
+		Msg(0, "Detach attempt with bad pid(%d)!", pid);
+		return -1;
+	}
+	return 0;
+}
+
 static int CreateTempDisplay(Message *m, int recvfd, Window *win)
 {
 	pid_t pid;
@@ -606,7 +650,7 @@ static int CreateTempDisplay(Message *m, int recvfd, Window *win)
 				Msg(errno, "Could not perform necessary sanity "
 					   "checks on pts device.");
 				close(i);
-				Kill(pid, SIG_BYE);
+				KillUnpriv(pid, SIG_BYE);
 				return -1;
 			}
 			if (strcmp(ttyname_in_ns, m->m_tty)) {
@@ -615,7 +659,7 @@ static int CreateTempDisplay(Message *m, int recvfd, Window *win)
 				    ttyname_in_ns,
 				    m->m_tty[0] != '\0' ? m->m_tty : "(null)");
 				close(i);
-				Kill(pid, SIG_BYE);
+				KillUnpriv(pid, SIG_BYE);
 				return -1;
 			}
 			/* m->m_tty so far contains the actual name of the pts
@@ -633,24 +677,24 @@ static int CreateTempDisplay(Message *m, int recvfd, Window *win)
 			    "Attach: passed fd does not match tty: %s - %s!",
 			    m->m_tty, myttyname ? myttyname : "NULL");
 			close(i);
-			Kill(pid, SIG_BYE);
+			KillUnpriv(pid, SIG_BYE);
 			return -1;
 		}
 	} else if ((i = secopen(m->m_tty, O_RDWR | O_NONBLOCK, 0)) < 0) {
 		Msg(errno, "Attach: Could not open %s!", m->m_tty);
-		Kill(pid, SIG_BYE);
+		KillUnpriv(pid, SIG_BYE);
 		return -1;
 	}
 
 	if (attach)
-		Kill(pid, SIGCONT);
+		KillUnpriv(pid, SIGCONT);
 
 	if (attach) {
 		if (display || win) {
 			int unused_result = write(i, "Attaching from inside of screen?\n", 33);
 			(void)unused_result; /* unused */
 			close(i);
-			Kill(pid, SIG_BYE);
+			KillUnpriv(pid, SIG_BYE);
 			Msg(0, "Attach msg ignored: coming from inside.");
 			return -1;
 		}
@@ -673,7 +717,7 @@ static int CreateTempDisplay(Message *m, int recvfd, Window *win)
 		(void)unused_result; /* unused */
 		close(i);
 		Msg(0, "Attach: could not make display for user %s", user);
-		Kill(pid, SIG_BYE);
+		KillUnpriv(pid, SIG_BYE);
 		return -1;
 	}
 	if (attach) {
@@ -855,12 +899,15 @@ void ReceiveMsg(void)
 		break;
 	case MSG_DETACH:
 	case MSG_POW_DETACH:
-		if (CreateTempDisplay(&m, recvfd, NULL))
-			break;
-		if (do_auth)
+		if (do_auth) {
+			if (CreateTempDisplay(&m, recvfd, NULL))
+				break;
 			AskPassword(&m);
-		else
-			FinishAttach(&m);
+		} else {
+			if (ValidateDetachRequest(&m))
+				break;
+			FinishDetach(&m);
+		}
 		break;
 	case MSG_QUERY:
 		{
@@ -879,7 +926,7 @@ void ReceiveMsg(void)
 				Msg(0, "Query attempt with bad pid(%d)!", m.m.command.apid);
 			}
 			else {
-				Kill(m.m.command.apid, (queryflag >= 0) ? SIGCONT : SIG_BYE);	/* Send SIG_BYE if an error happened */
+				KillUnpriv(m.m.command.apid, (queryflag >= 0) ? SIGCONT : SIG_BYE);     /* Send SIG_BYE if an error happened */
 				queryflag = -1;
 			}
 		}
@@ -1059,7 +1106,7 @@ static void FinishAttach(Message *m)
 	Activate(0);
 	ResetIdle();
 	if (!D_fore && !noshowwin)
-		ShowWindows(-1);
+		ShowWindows(NULL, -1);
 	if (displays->d_next == NULL && console_window) {
 		if (TtyGrabConsole(console_window->w_ptyfd, true, "reattach") == 0)
 			Msg(0, "console %s is on window %d", HostName, console_window->w_number);
@@ -1144,7 +1191,12 @@ static void AskPassword(Message *m)
 }
 
 #if ENABLE_PAM
-static int screen_conv(int num_msg, const struct pam_message **msg,
+#if defined(_sun) || defined(__sun_)    /* Solaris */
+# define PAM_MSG_CONST
+#else                                   /* Linux, BSD, etc. */
+# define PAM_MSG_CONST const
+#endif
+static int screen_conv(int num_msg, PAM_MSG_CONST struct pam_message **msg,
 		struct pam_response **resp, void *data)
 {
 	(void)num_msg;	/* unused */
@@ -1204,11 +1256,24 @@ static bool CheckPassword(const char *password) {
 
 #else /* ENABLE_PAM */
 
+/* Compare two strings without leaking the position of the first difference. */
+static bool ConstTimeEqual(const char *a, const char *b)
+{
+	size_t la = strlen(a), lb = strlen(b), i;
+	unsigned char diff = (unsigned char)(la != lb);
+
+	for (i = 0; i < lb; i++)
+		diff |= (unsigned char)(a[i < la ? i : 0] ^ b[i]);
+	return diff == 0;
+}
+
 static bool CheckPassword(const char *password) {
 	bool ret = false;
-	char *passwd = 0;
+	char hash[256];
+	char *passwd;
+	const char *stored;
 
-#ifndef _PWD_H
+#ifdef SCREEN_PW_BSD
 	struct passwd *p;
 #else
 	struct spwd *p;
@@ -1220,28 +1285,39 @@ static bool CheckPassword(const char *password) {
 	if (seteuid(0) || setegid(0))
 		Panic(0, "\r\ncan't get root uid/gid\r\n");
 
-#ifndef _PWD_H
+#ifdef SCREEN_PW_BSD
 	p = getpwnam_shadow(ppp->pw_name);
+	stored = p ? p->pw_passwd : NULL;
 #else
 	p = getspnam(ppp->pw_name);
+	stored = p ? p->sp_pwdp : NULL;
 #endif
-	if (p == NULL)
-		return false;
+	/* copy the hash while still privileged: p points to static storage */
+	if (stored && strlen(stored) < sizeof(hash))
+		strcpy(hash, stored);
+	else
+		stored = NULL;
+#ifndef SCREEN_PW_BSD
+	/* sp_expire is in days since the epoch, -1 means "never" */
+	if (p && p->sp_expire >= 0 && (long)p->sp_expire <= (long)(time(NULL) / 86400))
+		stored = NULL;
+#endif
 
-	if (seteuid(uid) || setegid(gid))
+	if (setegid(gid) || seteuid(uid))
 		Panic(0, "\r\ncan't restore uid/gid\r\n");
 
 	if (p == NULL) {
 		AddStr("\r\ncan't open passwd file\r\n");
 		return false;
 	}
-#ifndef _PWD_H
-	passwd = crypt(password, p->pw_passwd);
-	ret    = (strcmp(passwd, p->pw_passwd) == 0);
-#else
-	passwd = crypt(password, p->sp_pwdp);
-	ret = (strcmp(passwd, p->sp_pwdp) == 0);
-#endif
+	/* empty, locked ('!', '*') or expired accounts never match */
+	if (stored == NULL || hash[0] == '\0' || hash[0] == '!' || hash[0] == '*')
+		return false;
+
+	passwd = crypt(password, hash);
+	if (passwd == NULL)	/* crypt() failed: unsupported/invalid hash */
+		return false;
+	ret = ConstTimeEqual(passwd, hash);
 	return ret;
 }
 #endif /* ENABLE_PAM */

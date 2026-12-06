@@ -57,7 +57,7 @@
 #include "list_generic.h"
 #include "mark.h"
 #include "utmp.h"
-#include "win.h"
+#include "winmsg.h"
 
 extern char **environ;
 
@@ -104,7 +104,7 @@ bool      attach_tty_is_in_new_ns = false;
 /* Content of the tty symlink when attach_tty_is_in_new_ns == true. */
 char      attach_tty_name_in_ns[MAXPATHLEN];
 
-char      SocketPath[MAXPATHLEN];
+char      SocketPath[MAXPATHLEN + 2];
 char     *SocketName;               /* SocketName is pointer in SocketPath */
 char     *SocketMatch = NULL;       /* session id command line argument */
 int       ServerSocket = -1;
@@ -145,8 +145,6 @@ bool      hastruecolor = false;
 
 char     *multi;
 int       multiattach;
-int       tty_mode;
-int       tty_oldmode = -1;
 
 char      HostName[MAXSTR];
 pid_t     MasterPid;
@@ -185,6 +183,7 @@ int       af;
 #include "encoding.h"
 #include "help.h"
 #include "misc.h"
+#include "nethack.h"
 #include "process.h"
 #include "socket.h"
 #include "termcap.h"
@@ -198,6 +197,20 @@ static int GotSigChld;
 /********************************************************************/
 /********************************************************************/
 /********************************************************************/
+
+static int lf_secreopen(char *name, int wantfd, struct Log *l)
+{
+	int got_fd;
+
+	close(wantfd);
+	if (((got_fd = secopen(name, O_WRONLY | O_CREAT | O_APPEND, 0666)) < 0) || lf_move_fd(got_fd, wantfd) < 0) {
+		logfclose(l);
+		return -1;
+	}
+	l->st->st_ino = l->st->st_dev = 0;
+	return 0;
+}
+
 
 static struct passwd *getpwbyname(char *name, struct passwd *ppp)
 {
@@ -349,6 +362,10 @@ int main(int argc, char **argv)
 #ifdef ENABLE_TELNET
 	af                = AF_UNSPEC;
 #endif
+        /* lf_secreopen() is vital for the secure operation in setuid-root context.
+	 * Do not remove it
+	 */
+	logreopen_register(lf_secreopen);
 
 	real_uid          = getuid();
 	real_gid          = getgid();
@@ -357,7 +374,7 @@ int main(int argc, char **argv)
 
 	av0 = *argv;
 	/* if this is a login screen, assume -RR */
-	if (*av0 == '-') {
+	if (av0 && *av0 == '-') {
 		rflag = 4;
 		xflag = true;
 		ShellProg = SaveStr(DefaultShell);	/* to prevent nasty circles */
@@ -631,7 +648,7 @@ int main(int argc, char **argv)
 		if (nwin_options.encoding > 0) {
 			size_t len = strlen(nwin_options.aka);
 			size_t newsz;
-			char *newbuf = malloc(3 * len);
+			char *newbuf = malloc(3 * len + 1);
 			if (!newbuf)
 				Panic(0, "%s", strnomem);
 			newsz = RecodeBuf((unsigned char *)nwin_options.aka, len,
@@ -740,6 +757,16 @@ int main(int argc, char **argv)
 	if (strlen(home) > MAXPATHLEN)
 		Panic(0, "$HOME too long - sorry.");
 
+#ifdef NETHACK
+	nethackflag = getenv("NETHACKOPTIONS") != NULL;
+	if (!nethackflag && strlen(home) < MAXPATHLEN - 20) {
+		char nethackrc[MAXPATHLEN];
+
+		snprintf(nethackrc, sizeof(nethackrc), "%s/.nethackrc", home);
+		nethackflag = access(nethackrc, F_OK) == 0;
+	}
+#endif
+
 	attach_tty = "";
 	if (!detached && !lsflag && !cmdflag && !(dflag && !mflag && !rflag && !xflag)
 	    && !(sty && !SocketMatch && !mflag && !rflag && !xflag)) {
@@ -747,7 +774,6 @@ int main(int argc, char **argv)
 
 		/* ttyname implies isatty */
 		SetTtyname(true, &st);
-		tty_mode = (int)st.st_mode & 0777;
 
 		fl = fcntl(0, F_GETFL, 0);
 		if (fl != -1 && (fl & (O_RDWR | O_RDONLY | O_WRONLY)) == O_RDWR)
@@ -759,7 +785,7 @@ int main(int argc, char **argv)
 			/* In case the pts device exists in another namespace we directly operate
 			 * on the symbolic link itself. However, this means that we need to keep
 			 * the fd open since we have no direct way of identifying the associated
-			 * pts device accross namespaces. This is ok though since keeping fds open
+			 * pts device across namespaces. This is ok though since keeping fds open
 			 * is done in the codebase already.
 			 */
 			if (attach_tty_is_in_new_ns)
@@ -837,31 +863,56 @@ int main(int argc, char **argv)
 					Panic(0, "Directory '%s' must have mode %03o.", SocketDir, n);
 			}
 			sprintf(SocketPath, "%s/S-%s", SocketDir, LoginName);
-			if (access(SocketPath, F_OK)) {
-				if (mkdir(SocketPath, 0700) == -1 && errno != EEXIST)
-					Panic(errno, "Cannot make directory '%s'", SocketPath);
-				(void)chown(SocketPath, real_uid, real_gid);
+			if (mkdir(SocketPath, 0700) == 0) {
+				(void)lchown(SocketPath, real_uid, real_gid);
+			} else if (errno != EEXIST) {
+				Panic(errno, "Cannot make directory '%s'", SocketPath);
 			}
 		}
 #endif
 	}
 
-	if (stat(SocketPath, &st) == -1)
-		Panic(errno, "Cannot access %s", SocketPath);
-	else if (!S_ISDIR(st.st_mode))
-		Panic(0, "%s is not a directory.", SocketPath);
+	if (stat(SocketPath, &st) == -1) {
+		if (eff_uid == real_uid) {
+			Panic(errno, "Cannot access %s", SocketPath);
+		} else {
+			Panic(0, "Error accessing %s", SocketPath);
+		}
+	}
+	else if (!S_ISDIR(st.st_mode)) {
+		if (eff_uid == real_uid || st.st_uid == real_uid) {
+			Panic(0, "%s is not a directory.", SocketPath);
+		} else {
+			Panic(0, "Error accessing %s", SocketPath);
+		}
+	}
 	if (multi) {
-		if (st.st_uid != multi_uid)
-			Panic(0, "%s is not the owner of %s.", multi, SocketPath);
+		if (st.st_uid != multi_uid) {
+			if (eff_uid == real_uid || st.st_uid == real_uid) {
+				Panic(0, "%s is not the owner of %s.", multi, SocketPath);
+			} else {
+				Panic(0, "Error accessing %s", SocketPath);
+			}
+		}
 	} else {
 #ifdef SOCKET_DIR	/* if SOCKETDIR is not defined, the socket is in $HOME.
 			   in that case it does not make sense to compare uids. */
-		if (st.st_uid != real_uid)
-			Panic(0, "You are not the owner of %s.", SocketPath);
+		if (st.st_uid != real_uid) {
+			if (eff_uid == real_uid) {
+				Panic(0, "You are not the owner of %s.", SocketPath);
+			} else {
+				Panic(0, "Error accessing %s", SocketPath);
+			}
+		}
 #endif
 	}
-	if ((st.st_mode & 0777) != 0700)
-		Panic(0, "Directory %s must have mode 700.", SocketPath);
+	if ((st.st_mode & 0777) != 0700) {
+		if (eff_uid == real_uid || st.st_uid == real_uid) {
+			Panic(0, "Directory %s must have mode 700.", SocketPath);
+		} else {
+			Panic(0, "Error accessing %s", SocketPath);
+		}
+	}
 	if (SocketMatch && strchr(SocketMatch, '/'))
 		Panic(0, "Bad session name '%s'", SocketMatch);
 	SocketName = SocketPath + strlen(SocketPath) + 1;
@@ -886,8 +937,13 @@ int main(int argc, char **argv)
 			else
 				exit(9 + (fo || oth ? 1 : 0) + fo);
 		}
-		if (fo == 0)
-			Panic(0, "No Sockets found in %s.\n", SocketPath);
+		if (fo == 0) {
+			if (eff_uid == real_uid || st.st_uid == real_uid) {
+				Panic(0, "No Sockets found in %s.\n", SocketPath);
+			} else {
+				Panic(0, "Error accessing %s", SocketPath);
+			}
+		}
 		Msg(0, "%d Socket%s in %s.", fo, fo > 1 ? "s" : "", SocketPath);
 		eexit(0);
 	}
@@ -1454,7 +1510,7 @@ void MakeNewEnv(void)
 	NewEnv = np = malloc((unsigned)(op - environ + 7 + 1) * sizeof(char *));
 	if (!NewEnv)
 		Panic(0, "%s", strnomem);
-	sprintf(stybuf, "STY=%s", strlen(SocketName) <= MAXSTR - 5 ? SocketName : "?");
+	snprintf(stybuf, sizeof(stybuf), "STY=%s", SocketName && strlen(SocketName) <= MAXSTR - 5 ? SocketName : "?");
 	*np++ = stybuf;		/* NewEnv[0] */
 	*np++ = Term;		/* NewEnv[1] */
 	np++;			/* room for SHELL */
@@ -1475,6 +1531,7 @@ void MakeNewEnv(void)
     char *p = B;	\
     va_list ap;	\
     va_start(ap, fmt);	\
+    fmt = DoNLS(fmt);	\
     (void)vsnprintf(p, sizeof(B) - 100, fmt, ap);	\
     va_end(ap);	\
     if (err)	\
@@ -1551,15 +1608,6 @@ void Panic(int err, const char *fmt, ...)
 			if (D_userpid)
 				Kill(D_userpid, SIG_BYE);
 		}
-	if (tty_oldmode >= 0) {
-#if defined(HAVE_SETEUID)
-		if (setuid(own_uid))
-			xseteuid(own_uid);	/* may be a loop. sigh. */
-#else
-		setuid(own_uid);
-#endif
-		chmod(attach_tty, tty_oldmode);
-	}
 	eexit(1);
 }
 
@@ -1633,8 +1681,10 @@ void PutWinMsg(char *s, int start, int max)
 			if (rendstackn > 0)
 				rend = rendstack[--rendstackn];
 		} else {
-			rendstack[rendstackn++] = rend;
-			ApplyAttrColor(r, &rend);
+			if (rendstackn < MAX_WINMSG_REND) {
+				rendstack[rendstackn++] = rend;
+				ApplyAttrColor(r, &rend);
+			}
 		}
 		SetRendition(&rend);
 	}

@@ -1,7 +1,7 @@
 #
 # Makefile template for screen 
 #
-# See machine dependant config.h for more configuration options.
+# See machine dependent config.h for more configuration options.
 #
 
 srcdir = @srcdir@
@@ -22,7 +22,7 @@ bindir  = $(exec_prefix)/bin
 VERSION = @PACKAGE_VERSION@
 SCREEN = screen-$(VERSION)
 
-DATE_FMT = %Y-%m-%d %H:%m:%S
+DATE_FMT = %Y-%m-%d %H:%M:%S
 ifdef SOURCE_DATE_EPOCH
     BUILD_DATE := $(shell date -u -d "@$(SOURCE_DATE_EPOCH)" "+$(DATE_FMT)"  2>/dev/null || date -u -r "$(SOURCE_DATE_EPOCH)" "+$(DATE_FMT)" 2>/dev/null || date -u "+$(DATE_FMT)")
 else
@@ -33,7 +33,7 @@ SCREENENCODINGS = $(datadir)/screen/utf8encodings
 
 CC = @CC@
 CFLAGS = @CFLAGS@ -Wall -Wextra -std=c17
-CPPFLAGS = @CPPFLAGS@ -iquote. -DSCREENENCODINGS='"$(SCREENENCODINGS)"' -DBUILD_DATE='"$(BUILD_DATE)"'
+CPPFLAGS = @CPPFLAGS@ -iquote. -iquote$(srcdir) -DSCREENENCODINGS='"$(SCREENENCODINGS)"' -DBUILD_DATE='"$(BUILD_DATE)"'
 LDFLAGS = @LDFLAGS@
 LIBS = @LIBS@
 
@@ -52,12 +52,14 @@ CFILES=	screen.c \
 	acls.c ansi.c attacher.c backtick.c canvas.c comm.c \
 	display.c encoding.c fileio.c help.c input.c kmapdef.c layer.c \
 	layout.c list_display.c list_generic.c list_license.o list_window.c logfile.c mark.c \
-	misc.c process.c pty.c resize.c sched.c search.c socket.c telnet.c \
-	term.c termcap.c tty.c utmp.c viewport.c window.c win.c
+	misc.c nethack.c process.c pty.c resize.c sched.c search.c socket.c telnet.c \
+	term.c termcap.c tty.c utmp.c viewport.c window.c winmsg.c \
+	winmsgbuf.c winmsgcond.c
 OFILES=$(CFILES:c=o)
 
 TESTCFILES := $(wildcard tests/test-*.c)
 TESTBIN := $(TESTCFILES:.c=)
+TESTSTANDALONE := tests/test-detach-cli
 
 all:	screen
 
@@ -67,13 +69,20 @@ screen: $(OFILES)
 .c.o:
 	$(CC) -c $(CPPFLAGS) $(CFLAGS) $< -o $@
 
-check: $(TESTBIN)
-	for f in $(TESTBIN); do \
+check: $(TESTBIN) $(TESTSTANDALONE)
+	for f in $(TESTBIN) $(TESTSTANDALONE); do \
 		echo "$$f"; \
-		"$$f" || exit $$?; \
+		"$$f"; rc=$$?; \
+		if [ $$rc -eq 77 ]; then \
+			echo "$$f skipped"; \
+		elif [ $$rc -ne 0 ]; then \
+			exit $$rc; \
+		fi; \
 	done
 tests/test-%: tests/test-%.c %.o tests/mallocmock.o tests/macros.h tests/signature.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< -o $@ $*.o tests/mallocmock.o
+tests/test-detach-cli: tests/integration-detach.c tests/macros.h screen
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< -o $@
 
 install_bin: screen installdirs
 	-if [ -f $(DESTDIR)$(bindir)/$(SCREEN) ] && [ ! -f $(DESTDIR)$(bindir)/$(SCREEN).old ]; \
@@ -168,29 +177,29 @@ depend.in: $(CFILES) term.h
 ### Dependencies:
 screen.o: screen.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h win.h backtick.h \
+ logfile.h winmsg.h winmsgbuf.h winmsgcond.h backtick.h \
  fileio.h mark.h attacher.h encoding.h help.h misc.h process.h socket.h \
  termcap.h tty.h utmp.h
 ansi.o: ansi.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h win.h backtick.h encoding.h \
+ logfile.h winmsg.h winmsgbuf.h winmsgcond.h backtick.h encoding.h \
  fileio.h help.h mark.h misc.h process.h resize.h
 fileio.o: fileio.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h fileio.h misc.h process.h win.h termcap.h encoding.h
+ logfile.h fileio.h misc.h process.h winmsgbuf.h termcap.h encoding.h
 mark.o: mark.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h encoding.h fileio.h mark.h process.h win.h search.h
+ logfile.h encoding.h fileio.h mark.h process.h winmsgbuf.h search.h
 misc.o: misc.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
  logfile.h
 resize.o: resize.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h process.h win.h resize.h telnet.h
+ logfile.h process.h winmsgbuf.h resize.h telnet.h
 socket.o: socket.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
  logfile.h encoding.h fileio.h list_generic.h misc.h process.h \
- win.h resize.h socket.h termcap.h tty.h utmp.h
+ winmsgbuf.h resize.h socket.h termcap.h tty.h utmp.h
 search.o: search.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
  logfile.h mark.h input.h
@@ -200,7 +209,7 @@ tty.o: tty.c config.h screen.h os.h ansi.h sched.h acls.h comm.h layer.h \
 term.o: term.c term.h
 window.o: window.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h win.h backtick.h fileio.h help.h \
+ logfile.h winmsg.h winmsgbuf.h winmsgcond.h backtick.h fileio.h help.h \
  input.h mark.h misc.h process.h pty.h resize.h telnet.h termcap.h tty.h \
  utmp.h
 utmp.o: utmp.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
@@ -208,10 +217,10 @@ utmp.o: utmp.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  logfile.h misc.h tty.h utmp.h
 help.o: help.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h misc.h list_generic.h process.h win.h
+ logfile.h misc.h list_generic.h process.h winmsgbuf.h
 termcap.o: termcap.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h encoding.h misc.h process.h win.h resize.h termcap.h
+ logfile.h encoding.h misc.h process.h winmsgbuf.h resize.h termcap.h
 input.o: input.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
  logfile.h misc.h
@@ -222,12 +231,12 @@ pty.o: pty.c config.h screen.h os.h ansi.h sched.h acls.h comm.h layer.h \
  term.h image.h canvas.h display.h layout.h viewport.h window.h logfile.h
 process.o: process.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h win.h backtick.h encoding.h \
+ logfile.h winmsg.h winmsgbuf.h winmsgcond.h backtick.h encoding.h \
  fileio.h help.h input.h kmapdef.h list_generic.h mark.h misc.h process.h \
  resize.h search.h socket.h telnet.h termcap.h tty.h utmp.h
 display.o: display.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h win.h backtick.h encoding.h mark.h \
+ logfile.h winmsg.h winmsgbuf.h winmsgcond.h backtick.h encoding.h mark.h \
  misc.h process.h pty.h resize.h termcap.h tty.h
 comm.o: comm.c config.h os.h screen.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
@@ -235,17 +244,21 @@ comm.o: comm.c config.h os.h screen.h ansi.h sched.h acls.h comm.h \
 kmapdef.o: kmapdef.c config.h
 acls.o: acls.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h mark.h misc.h process.h win.h
+ logfile.h mark.h misc.h process.h winmsgbuf.h
 logfile.o: logfile.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
  logfile.h misc.h
 layer.o: layer.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
  logfile.h encoding.h mark.h tty.h
-win.o: win.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
+winmsg.o: winmsg.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h win.h backtick.h fileio.h \
+ logfile.h winmsg.h winmsgbuf.h winmsgcond.h backtick.h fileio.h \
  process.h mark.h
+winmsgbuf.o: winmsgbuf.c winmsgbuf.h screen.h os.h ansi.h sched.h acls.h \
+ comm.h layer.h term.h image.h canvas.h display.h layout.h viewport.h \
+ window.h logfile.h
+winmsgcond.o: winmsgcond.c winmsgcond.h
 backtick.o: backtick.c backtick.h screen.h os.h ansi.h sched.h acls.h \
  comm.h layer.h term.h image.h canvas.h display.h layout.h viewport.h \
  window.h logfile.h fileio.h
@@ -253,6 +266,9 @@ sched.o: sched.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
  logfile.h
 telnet.o: telnet.c config.h comm.h
+nethack.o: nethack.c config.h nethack.h screen.h os.h ansi.h sched.h acls.h \
+ comm.h layer.h term.h image.h canvas.h display.h layout.h viewport.h \
+ window.h logfile.h
 encoding.o: encoding.c config.h screen.h os.h ansi.h sched.h acls.h \
  comm.h layer.h term.h image.h canvas.h display.h layout.h viewport.h \
  window.h logfile.h encoding.h fileio.h
@@ -261,7 +277,7 @@ canvas.o: canvas.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  logfile.h help.h list_generic.h resize.h
 layout.o: layout.c config.h screen.h os.h ansi.h sched.h acls.h comm.h \
  layer.h term.h image.h canvas.h display.h layout.h viewport.h window.h \
- logfile.h fileio.h misc.h process.h win.h resize.h
+ logfile.h fileio.h misc.h process.h winmsgbuf.h resize.h
 viewport.o: viewport.c config.h screen.h os.h ansi.h sched.h acls.h \
  comm.h layer.h term.h image.h canvas.h display.h layout.h viewport.h \
  window.h logfile.h
@@ -273,6 +289,6 @@ list_generic.o: list_generic.c config.h screen.h os.h ansi.h sched.h \
  viewport.h window.h logfile.h input.h list_generic.h misc.h
 list_window.o: list_window.c config.h screen.h os.h ansi.h sched.h acls.h \
  comm.h layer.h term.h image.h canvas.h display.h layout.h viewport.h \
- window.h logfile.h win.h backtick.h input.h \
+ window.h logfile.h winmsg.h winmsgbuf.h winmsgcond.h backtick.h input.h \
  list_generic.h misc.h process.h
 list_license.o: list_license.c list_generic.h misc.h comm.h

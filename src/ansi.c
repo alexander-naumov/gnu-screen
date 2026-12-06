@@ -44,7 +44,7 @@
 #include "misc.h"
 #include "process.h"
 #include "resize.h"
-#include "win.h"
+#include "winmsg.h"
 
 /* widths for Z0/Z1 switching */
 const int Z0width = 132;
@@ -67,7 +67,12 @@ struct mchar mchar_null;
 struct mchar mchar_blank = { ' ', 0, 0, 0, 0, 0 };
 struct mchar mchar_so = { ' ', A_RV, 0, 0, 0, 0};
 
-uint64_t renditions[NUM_RENDS] = { 65529 /* =ub */ , 65531 /* =b */ , 65533 /* =u */  };
+/* Default bell/monitor/silence renditions in ParseAttrColor() encoding. */
+uint64_t renditions[NUM_RENDS] = {
+	((uint64_t)(A_US | A_BD) << 56) | REND_KEEP_FG | REND_KEEP_BG,	/* bell: =ub */
+	((uint64_t)A_BD << 56) | REND_KEEP_FG | REND_KEEP_BG,	/* monitor: =b */
+	((uint64_t)A_US << 56) | REND_KEEP_FG | REND_KEEP_BG	/* silence: =u */
+};
 
 /* keep string_t and string_t_string in sync! */
 static char *string_t_string[] = {
@@ -497,9 +502,8 @@ void WriteString(Window *win, char *buf, size_t len)
 					}
 					win->w_rend.font = 0;
 				}
-				if (win->w_encoding == UTF8 && utf8_isdouble(c))
-					win->w_mbcs = 0xff;
-				if (win->w_encoding == UTF8 && c >= 0x0300 && utf8_iscomb(c)) {
+				if (win->w_encoding == UTF8 && c >= 0x0300 && utf8_iscomb(c) &&
+				    (!display || D_encoding != UTF8)) {
 					int ox, oy;
 					struct mchar omc;
 
@@ -528,6 +532,8 @@ void WriteString(Window *win, char *buf, size_t len)
 					}
 					break;
 				}
+				if (win->w_encoding == UTF8 && utf8_isdouble(c))
+					win->w_mbcs = 0xff;
 				font = win->w_rend.font;
 				if (font == KANA && win->w_encoding == SJIS && win->w_mbcs == 0) {
 					/* Lets see if it is the first byte of a kanji */
@@ -1263,11 +1269,32 @@ static int StringEnd(Window *win)
 			}
 			break;
 		}
-		if (typ == 0 || typ == 1 || typ == 2 || typ == 11 || typ == 20 || typ == 39 || typ == 49) {
+		if (typ == 0 || typ == 1 || typ == 2 || typ == 10 || typ == 11 || typ == 12 || typ == 20 || typ == 39 || typ == 49 || typ == 52) {
 			int typ2;
-			typ2 = typ / 10;
+			// typ2 is the position of code in osc parallel arrays  w_xtermosc and and d_xtermosc
+			switch(typ) {
+				case 0:
+				case 1:
+				case 2:
+					typ2 = 0; break;
+				case 10:
+					typ2 = 1; break;
+				case 11:
+					typ2 = 2; break;
+				case 12:
+					typ2 = 3; break;
+				case 20:
+					typ2 = 4; break;
+				case 39:
+					typ2 = 5; break;
+				case 49:
+					typ2 = 6; break;
+				case 52:
+					typ2 = 7; break;
+			}
+
 			if (strcmp(win->w_xtermosc[typ2], p)) {
-				if (typ != 11 || strcmp("?", p)) {
+				if ((typ != 10 && typ != 11 && typ != 12) || strcmp("?", p)) {
 					strncpy(win->w_xtermosc[typ2], p, ARRAY_SIZE(win->w_xtermosc[typ2]) - 1);
 					win->w_xtermosc[typ2][ARRAY_SIZE(win->w_xtermosc[typ2]) - 1] = 0;
 				}
@@ -1279,7 +1306,7 @@ static int StringEnd(Window *win)
 						SetXtermOSC(typ2, p, t);
 					if ((typ2 == 3 || typ2 == 4) && D_xtermosc[typ2])
 						Redisplay(0);
-					if (typ == 11 && !strcmp("?", p))
+					if ((typ == 10 || typ == 11 || typ == 12) && !strcmp("?", p))
 						break;
 				}
 			}
@@ -1334,7 +1361,7 @@ static void PrintStart(Window *win)
 {
 	win->w_pdisplay = NULL;
 
-	/* find us a nice display to print on, fore prefered */
+	/* find us a nice display to print on, fore preferred */
 	display = win->w_lastdisp;
 	if (!(display && win== D_fore && (printcmd || D_PO)))
 		for (display = displays; display; display = display->d_next)
@@ -1876,7 +1903,7 @@ static void RestorePosRendition(Window *win)
 static void Report(Window *win, char *fmt, int n1, int n2)
 {
 	int len;
-	char rbuf[40];		/* enough room for all replys */
+	char rbuf[40];		/* enough room for all replies */
 
 	sprintf(rbuf, fmt, n1, n2);
 	len = strlen(rbuf);

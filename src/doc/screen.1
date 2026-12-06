@@ -1,5 +1,8 @@
 .\" vi:set wm=5
-.TH SCREEN 1 "Aug 2024" "GNU Screen 5.0.0"
+.\" t
+.TH SCREEN 1 "Nov 2026" "GNU Screen 5.0.3"
+.ds Q \(dq
+.ds U \(dq
 .
 .
 .SH NAME
@@ -261,8 +264,8 @@ tells
 to turn on automatic output logging for the windows.
 .TP 5
 .BI "\-Logfile " file
-By default logfile name is \*Qscreenlog.0\*Q. You can set new logfile name
-with the \*Q-Logfile\*Q option.
+By default logfile name is \*Qscreenlog.0\*U. You can set a new logfile name
+with the \*Q-Logfile\*U option.
 .TP 5
 .B \-m
 causes
@@ -303,7 +306,7 @@ executed if the specified window could not be found.
 .B \-P
 Turns authentication on. By default
 .I screen
-allows to attach without enter the user's password.
+allows attaching without entering the user's password.
 This option changes this behavior, i.e. enables authentication.
 The same effect can be done by using "auth on" command.
 .TP 5
@@ -377,15 +380,19 @@ When creating a new session, this option can be used to specify a
 meaningful name for the session. This name identifies the session for
 \*Qscreen \-list\*U and \*Qscreen \-r\*U actions. It substitutes the
 default [\fItty.host\fP] suffix. This name should not be longer
-then 80 symbols.
+than 80 symbols.
 .TP 5
 .BI "\-t " name
 sets the title (a.\|k.\|a.) for the default shell or specified program.
 See also the \*Qshelltitle\*U .screenrc command.
 .TP 5
 .BI "\-T " term
-Set the $TERM environment variable using the specified term as
-opposed to the default setting of \fBscreen\fP.
+Set the $TERM environment variable for new windows to the specified
+term, overriding Screen's automatic terminal-name selection.
+By default, Screen first tries \*Qscreen.<term>\*U (where <term> is the
+current value of $TERM), then falls back to \*Qscreen\*U (or
+\*Qscreen\-w\*U on wide terminals), and finally to \*Qvt100\*U if no
+suitable entry is found.
 .TP 5
 .B \-U
 Run screen in UTF-8 mode. This option tells screen that your terminal
@@ -456,7 +463,7 @@ Switch to window number 0 \- 9
 T}
 _
 C-a -;(select -);T{
-Switch to window number 0 \- 9, or to the blank window.
+Switch to the blank window.
 T}
 _
 C-a tab;(focus);T{
@@ -499,7 +506,7 @@ T};(screen);T{
 Create a new window with a shell and switch to that window.
 T}
 _
-C-a C\fP;(clear);T{
+C-a C;(clear);T{
 Clear the screen.
 T}
 _
@@ -636,7 +643,7 @@ _
 T{
 C-a s,
 .br
-C-a C-s;
+C-a C-s
 T};(xoff);T{
 Send a control-s to the current window.
 T}
@@ -659,7 +666,7 @@ C-a w,
 .br
 C-a C-w
 T};(windows);T{
-Show a list of window.
+Show a list of windows.
 T}
 _
 C-a W;(width);T{
@@ -670,7 +677,7 @@ C-a x \fRor\fP C-a C-x;(lockscreen);T{
 Lock this terminal.
 T}
 _
-C-a X\fP ;(remove);T{
+C-a X;(remove);T{
 Kill the current region.
 See also \fIsplit, only, focus\fP.
 T}
@@ -742,7 +749,7 @@ Reads the screen-exchange file into the paste buffer.
 T}
 _
 C-a =;(removebuf);T{
-Removes the file used by \fBC-a <\fP and \fPC-a >\fP.
+Removes the file used by \fBC-a <\fP and \fBC-a >\fP.
 T}
 _
 C-a ,;(license);T{
@@ -766,8 +773,9 @@ _
 .TE
 
 .SH CUSTOMIZATION
-The \*Qsocket directory\*U defaults either to $HOME/.screen or simply to
-/tmp/screens or preferably to /usr/local/screens chosen at compile-time. If
+The \*Qsocket directory\*U defaults to $HOME/.screen. A global socket
+directory can be chosen at compile-time with the \*Q\-\-enable\-socket\-dir\*U
+configure option (\*Q/run/screen\*U if no path is given). If
 .I screen
 is installed setuid-root, then the administrator
 should compile
@@ -780,7 +788,7 @@ in the environment variable $SCREENDIR.
 When
 .I screen
 is invoked, it executes initialization commands from the files
-\*Q/usr/local/etc/screenrc\*U and
+\*Q/etc/screenrc\*U and
 \*Q.screenrc\*U in the user's home directory. These are the \*Qprogrammer's
 defaults\*U that can be overridden in the following ways: for the
 global screenrc file 
@@ -825,10 +833,10 @@ The following commands are available:
 .RS 0
 .PP
 Enable users to fully access this screen session. \fIUsernames\fP can be one
-user or a comma separated list of users. This command enables to attach to the
+user or a comma separated list of users. This command allows them to attach to the
 .I screen
 session and performs the equivalent of `aclchg \fIusernames\fP +rwx \&"#?\&"'.
-executed. To add a user with restricted access, use the `aclchg' command below.
+To add a user with restricted access, use the `aclchg' command below.
 If an optional second parameter is supplied, it should be a crypted password
 for the named user(s). `Addacl' is a synonym to `acladd'.
 Multi user mode only.
@@ -969,8 +977,6 @@ what happened. Permission is checked for initiator of the \*Qat\*U command,
 not for the owners of the affected display(s).
 Note that the '#' character works as a comment introducer when it is preceded by
 whitespace. This can be escaped by prefixing a '\e'. 
-Permission is checked for the initiator of the \*Qat\*U command, not for the
-owners of the affected display(s).
 .PP
 Caveat: 
 When matching against windows, the command is executed at least 
@@ -1145,7 +1151,7 @@ remove the default kill binding from \*QC-a C-k\*U and \*QC-a k\*U.
 \*QC-a K\*U is then bound to the kill command. Then it
 binds \*QC-f\*U to the command \*Qcreate a window with a TELNET
 connection to foobar\*U, and bind \*Qescape\*U to the command
-that creates an non-login window with a.\|k.\|a. \*Qroot\*U in slot #9, with
+that creates a non-login window with a.\|k.\|a. \*Qroot\*U in slot #9, with
 a superuser shell and a scrollback buffer of 1000 lines.
 .PP
 .nf
@@ -1265,7 +1271,7 @@ a break signal is limited to 15 seconds.
 .PP
 Activate the screen blanker. First the screen is cleared. If no blanker
 program is defined, the cursor is turned off, otherwise, the 
-program is started and it's output is written to the screen.
+program is started and its output is written to the screen.
 The screen blanker is killed with the first keypress, the read key
 is discarded.
 .PP
@@ -1943,7 +1949,7 @@ _
 The following is an example of what \*Qdisplays\*U could look like:
 .RS
 .nf
-\fC
+\f(CW
 xterm 80x42 jnweiger@/dev/ttyp4     0(m11)   &rWx
 facit 80x24 mlschroe@/dev/ttyhf nb 11(tcsh)   rwx
 xterm 80x42 jnhollma@/dev/ttyp5     0(m11)   &R.x
@@ -2047,7 +2053,7 @@ when seeing proper escape sequence. See also "TITLES (naming windows)" section.
 The echo command may be used to annoy 
 .I screen
 users with a 'message of the
-day'. Typically installed in a global /local/etc/screenrc. 
+day'. Typically installed in a global /etc/screenrc.
 The option \*Q\-n\*U may be used to suppress the line feed.
 See also \*Qsleep\*U.
 Echo is also useful for online checking of environment variables.
@@ -2306,7 +2312,7 @@ Default is `off'.
 .BI "hardcopydir "directory
 .RS 0
 .PP
-Defines a directory where hardcopy files will be placed. If unset, hardcopys
+Defines a directory where hardcopy files will be placed. If unset, hardcopies
 are dumped in
 .IR screen 's
 current working directory.
@@ -2376,7 +2382,7 @@ vice versa.
 .BR help [ \fIclass\fP ]
 .RS 0
 .PP
-Not really a online help, but displays a help
+Not really an online help, but displays a help
 .I screen 
 showing you all the key bindings.
 The first pages list all the internal commands followed by their current
@@ -2831,6 +2837,24 @@ can be used to enable (and disable) other users accessing this
 session. 
 .RE
 .TP
+.BR "nethack [ on | off ]"
+.RS 0
+.PP
+Changes the kind of error messages used by
+.IR screen .
+When you are familiar with the game \*Qnethack\*U, you may enjoy the
+nethack-style messages which will often blur the facts a little, but are
+much funnier to read. Anyway, standard messages often tend to be unclear as
+well.
+.br
+This option is only available if
+.I screen
+was compiled with the NETHACK flag defined. The
+default setting is then determined by the presence of the environment
+variable $NETHACKOPTIONS and the file ~/.nethackrc - if either one is present,
+the default is \fBon\fP.
+.RE
+.TP
 .B next
 .RS 0
 .PP
@@ -2900,7 +2924,7 @@ Default is `off', of course.  This default is fixed, as there is currently no
 .PP
 Present a crypted password in your \*Q.screenrc\*U file and
 .I screen
-will ask for it, whenever someone attempts to resume a detached.
+will ask for it, whenever someone attempts to resume a detached session.
 This is useful if you have privileged programs running under
 .I screen
 and you want to protect your session from reattach attempts by another user
@@ -3080,13 +3104,15 @@ Unlinks the screen-exchange file used by the commands
 \fBwritebuf\fP and \fBreadbuf\fP.
 .RE
 .TP
-.B "rendition [ bell | monitor | silence | so ] attr [ color ]"
+.B "rendition (bell | monitor | silence | so) format"
 .RS 0
 .PP
 Change the way
 .I screen
-renders the titles of windows that have monitor or bell flags set in
-caption or hardstatus or windowlist. See the \*QSTRING ESCAPES\*U
+renders the titles of windows that have monitor, bell or silence flags set in
+caption, hardstatus or windowlist. The \*Qso\*U setting controls message
+and selection highlighting. Quote the format if it contains spaces.
+See the \*QSTRING ESCAPES\*U
 chapter for the syntax of the modifiers.
 The default for monitor is currently \*Q=b \*U (bold, active colors),
 for bell \*Q=ub \*U (underline, bold and active colors), and \*Q=u \*U
@@ -3175,8 +3201,8 @@ title (a.\|k.\|a.) option (\fB\-t\fP), login options (\fB\-l\fP and \fB\-ln\fP)
 and scrollback option (\fB\-h\fP <num>) may be specified with each command.
 The option (\fB\-M\fP) turns monitoring on for this window.
 The option (\fB\-L\fP) turns output logging on for this window.
-If an optional number \fIn\fP in the range 0..MAXWIN-1 is given,
-the window number \fIn\fP is assigned to the newly created window
+If an optional number \fIn\fP is given, the window number \fIn\fP is
+assigned to the newly created window
 (or, if this number is already in-use, the next available number).
 If a command is specified after \*Qscreen\*U, this command (with the given
 arguments) is started in the window; otherwise, a shell is created.
@@ -3228,8 +3254,6 @@ The parameter is optional and if omitted, you get prompted for an identifier.
 When a new window is established, the first available number
 is assigned to this window.
 Thus, the first window can be activated by \*Qselect 0\*U.
-The number of windows is set by the MAXWIN
-configuration parameter (which defaults to 100).
 There are two special WindowIDs, \*Q\-\*U selects the
 internal blank window and \*Q.\*U selects the current window. The
 latter is useful if used with screen's \*Q\-X\*U option.
@@ -3349,7 +3373,7 @@ startup and reattach time, so they must be reached via the
 default screenrc files to have an effect.
 .RE
 .TP
-.IR "\fBsorendition\fR " [ attr [ color ]]
+.IR "\fBsorendition\fR " [ format ]
 .RS 0
 .PP
 This command is deprecated. See "rendition so" instead.
@@ -4130,9 +4154,8 @@ if 'L' is given.
 .PP
 An attribute/color modifier is used to change the attributes or the
 color settings. Its format
-is \*Q[attribute modifier] [color description]\*U. The attribute modifier
-must be prefixed by a change type indicator if it can be confused with
-a color description. The following change types are known:
+is \*Q[attribute modifier] [color description]\*U.
+The following change types are known:
 .IP +
 add the specified set to the current attributes
 .IP \-
@@ -4142,8 +4165,9 @@ invert the set in the current attributes
 .IP =
 change the current attributes to the specified set
 .PP
-The attribute set can either be specified as a hexadecimal number or
-a combination of the following letters:
+Without a change-type prefix, attributes are replaced and unspecified
+colors reset; with a prefix, unspecified colors are preserved.
+The attribute set is a combination of the following letters:
 .IP d
 dim
 .PD 0
@@ -4153,18 +4177,17 @@ underline
 bold
 .IP r
 reverse
-.IP s
-standout
-.IP B
+.IP i
+italic
+.IP l
 blinking
 .PD
 .PP
-The old format of specifying colors by letters (k,r,g,y,b,m,c,w) is now
-deprecated. Colors are coded as 0-7 for basic ANSI, 0-255 for 256 color
+Colors are coded as 0-7 for basic ANSI, 0-255 for 256 color
 mode, or for truecolor, either a hexadecimal code starting with x, or
 HTML notation as either 3 or 6 hexadecimal digits. Foreground and background
-are specified by putting a semicolon between them. Ex: \*Q#FFF;#000\*U or
-\*Qi7;0\*U is white on a black background.
+are specified by putting a semicolon between them. Ex: \*Q#FFFFFF;#000000\*U or
+\*Q7;0\*U is white on a black background.
 .PP
 The following numbers are for basic ANSI:
 .IP 0
@@ -4186,25 +4209,25 @@ cyan
 white
 .PD
 .PP
-You can also use the pseudo-color 'i' to set just the brightness and
-leave the color unchanged.
+Use \*Q\-\*U to reset a foreground or background color to its terminal
+default.
 .br
 As a special case, \*Q%{\-}\*U restores the attributes and colors that
 were set before the last change was made (i.e., pops one level of the
 color-change stack).
 .PP
 Examples:
-.IP "\*Qi2\*U"
+.IP "\*Q10\*U"
 set color to bright green
-.IP "\*Q+b r\*U"
+.IP "\*Q+b 1\*U"
 use bold red
-.IP "\*Q#F00;FFA\*U"
+.IP "\*Q#F00;#FFA\*U"
 write in bright red color on a pale yellow background.
 .IP "%\-Lw%{#AAA;#006}%50>%n%f* %t%{\-}%+Lw%<"
 The available windows centered at the current window and truncated to
 the available width. The current window is displayed white on blue.
 This can be used with \*Qhardstatus alwayslastline\*U.
-.IP "%?%F%{;2}%?%3n %t%? [%h]%?"
+.IP "%?%F%{;1}%?%3n %t%? [%h]%?"
 The window number and title and the window's hardstatus, if one is set.
 Also use a red background if this is the active focus. Useful for
 \*Qcaption string\*U.
@@ -4813,7 +4836,7 @@ Ps = \fB40\fP	(A)
 Background Black
 .TP 27
 Ps = \fB...\fP
-...
+\&...
 .TP 27
 Ps = \fB49\fP	(A)
 Background Default
@@ -5164,6 +5187,8 @@ Directory in which to look for .screenrc.
 Number of lines on the terminal (overrides termcap entry).
 .IP LOCKPRG
 Screen lock program.
+.IP NETHACKOPTIONS
+Turns on nethack option.
 .IP PATH
 Used for locating programs to run.
 .IP SCREENCAP
@@ -5188,23 +5213,23 @@ Window number of a window (at creation time).
 
 .SH FILES
 .PD 0
-.IP .../screen-5.0.0/etc/screenrc 34
-.IP .../screen-5.0.0/etc/etcscreenrc
+.IP .../screen-5.0.3/etc/screenrc 34
+.IP .../screen-5.0.3/etc/etcscreenrc
 Examples in the 
 .I screen
 distribution package for private and global initialization files.
 .IP $SYSSCREENRC
-.IP /usr/local/etc/screenrc
+.IP /etc/screenrc
 .I screen
 initialization commands
 .IP $SCREENRC
 .IP $HOME/.screenrc
-Read in after /usr/local/etc/screenrc
+Read in after /etc/screenrc
 .IP $SCREENDIR/S\-<login>
 .IP $HOME/.screen
 Socket directories (default)
-.IP /usr/tmp/screens/S\-<login>
-Alternate socket directories.
+.IP /run/screen/S\-<login>
+Global socket directory (if configured with \-\-enable\-socket\-dir).
 .IP "<socket directory>/.termcap"
 Written by the "termcap" output function
 .IP /usr/tmp/screens/screen\-exchange
@@ -5234,6 +5259,11 @@ and Alexander Naumov <alexander_naumov@opensuse.org>.
 
 .SH COPYLEFT
 .nf
+Copyright (c) 2026
+    Alexander Naumov <alexander_naumov@opensuse.org>
+    Peter Dey <github@realmtech.net>
+Copyright (c) 2025
+	Alexander Naumov <alexander_naumov@opensuse.org>
 Copyright (c) 2018-2024
 	Alexander Naumov <alexander_naumov@opensuse.org>
 	Amadeusz Slawinski <amade@asmblr.net>
@@ -5257,6 +5287,7 @@ Copyright (C) 1987 Oliver Laumann
 
 .SH CONTRIBUTORS
 .nf
+Matthias Gerstner <matthias.gerstner@suse.de>,
 Elizaveta Sytsevich <elipandasyts@gmail.com>,
 Julian Kolesnikov <julyfortune101@gmail.com>,
 Vincent Lefevre <vincent@vinc17.net>,
@@ -5306,6 +5337,8 @@ is https://savannah.gnu.org/projects/screen/ and the git repo
 is https://git.savannah.gnu.org/cgit/screen.git.
 If you want to help, send a note to
 .BR screen-devel@gnu.org.
+In case of security issue please send a mail to
+.BR alexander_naumov@opensuse.org.
 
 .SH BUGS
 .PD

@@ -29,6 +29,7 @@
 #include "config.h"
 
 #include "layer.h"
+#include "nethack.h"
 
 #include "screen.h"
 #include "encoding.h"
@@ -737,6 +738,7 @@ void LMsg(int err, const char *fmt, ...)
 	Canvas *cv;
 
 	va_start(ap, fmt);
+	fmt = DoNLS(fmt);
 	(void)vsnprintf(p, ARRAY_SIZE(buf) - 100, fmt, ap);
 	va_end(ap);
 	if (err) {
