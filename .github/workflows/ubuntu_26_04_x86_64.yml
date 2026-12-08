@@ -1,0 +1,6 @@
+name: Ubuntu 26.04 x86_64
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build:
+    uses: ./.github/workflows/ubuntu.yml
+    with: { version: "26.04", arch: x86_64 }
