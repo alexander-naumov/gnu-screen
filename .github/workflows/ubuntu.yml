@@ -84,29 +84,55 @@ jobs:
          echo "% make clean"
          make clean
 
-
       # ---------- (armhf, riscv64, ppc64le, s390x) ----------
-      #- name: Set up QEMU
-      #  if: ${{ !matrix.native }}
-      #  uses: docker/setup-qemu-action@v3
-      #  with:
-      #    platforms: ${{ matrix.platform }}
-      #
-      #- name: Build and test in ubuntu:${{ matrix.version }} (${{ matrix.arch }})
-      #  if: ${{ !matrix.native }}
-      #  run: |
-      #   docker run --rm --platform ${{ matrix.platform }} \
-      #      -v "$PWD":/src -w /src ubuntu:${{ matrix.version }} \
-      #      bash -euxc '
-      #        uname -m
-      #        export DEBIAN_FRONTEND=noninteractive
-      #        apt-get update
-      #        apt-get install -y build-essential cmake
-      #      '
-      #
-      #- name: Upload artifact
-      #  uses: actions/upload-artifact@v4
-      #  with:
-      #    name: my_app-ubuntu-${{ matrix.version }}-${{ matrix.arch }}
-      #    path: build/my_app
-      #    if-no-files-found: error
+      - name: Set up QEMU
+        if: ${{ !matrix.native }}
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: ${{ matrix.platform }}
+
+      - name: Build and test in ubuntu:${{ matrix.version }} (${{ matrix.arch }})
+        if: ${{ !matrix.native }}
+        run: |
+          docker run --rm -i --platform ${{ matrix.platform }} \
+            -v "${{ github.workspace }}":/work -w /work/src \
+            ubuntu:${{ matrix.version }} \
+            bash -eo pipefail -s <<'EOF'
+          echo "===== System info ====="
+          cat /etc/os-release
+          uname -m
+
+          echo "===== Install dependencies ====="
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y build-essential make libpam0g-dev autoconf gcc clang iputils-ping
+
+          autoconf --version
+          make -v
+          gcc -v
+          clang -v
+          dpkg -l libpam0g-dev
+
+          echo "===== autogen ====="
+          ./autogen.sh
+
+          echo "===== gcc configure ====="
+          CC=gcc ./configure CFLAGS="-Wall"
+
+          echo "===== gcc build ====="
+          make
+
+          echo "===== test ====="
+          echo "% screen -v"
+          ./screen -v
+          echo "% screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' (should ret 1)"
+          ./screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' || echo $?
+          echo "% screen -ls (should ret 1)"
+          ./screen -ls || echo $?
+          echo "% screen -S averyvery -d -m bash -c 'ping -c 8 localhost'"
+          ./screen -S averyvery -d -m bash -c 'ping -c 8 localhost'
+          echo "% screen -ls"
+          ./screen -ls
+          echo "% make clean"
+          make clean
+          EOF
