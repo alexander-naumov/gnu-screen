@@ -1,0 +1,79 @@
+name: OpenBSD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: OpenBSD ${{ matrix.release }} / ${{ matrix.arch }}
+
+    # The OpenBSD VM runs under QEMU on a normal x86_64 runner,
+    # also for aarch64/riscv64/sparc64 (vmactions recommends ubuntu-latest).
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ (matrix.arch == 'x86_64' || matrix.arch == 'aarch64') && 60 || 180 }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        release: [ "8.0", "7.9", "7.8", "7.7" ]
+        arch: [ x86_64, aarch64, riscv64, sparc64 ]
+        exclude:
+          # riscv64 and sparc64: only the two current releases
+          - { release: "7.8", arch: riscv64 }
+          - { release: "7.8", arch: sparc64 }
+          - { release: "7.7", arch: riscv64 }
+          - { release: "7.7", arch: sparc64 }
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build and test in OpenBSD ${{ matrix.release }} (${{ matrix.arch }})
+        uses: vmactions/openbsd-vm@v1.4.9
+        with:
+          release: ${{ matrix.release }}
+          arch: ${{ matrix.arch }}
+          usesh: true
+          prepare: |
+            pkg_add -I bash gmake autoconf%2.72
+          run: |
+            set -e
+            export AUTOCONF_VERSION=2.72
+
+            echo "===== System info ====="
+            uname -a
+            uname -m
+
+            echo "===== Tool versions ====="
+            autoconf --version
+            gmake -v
+            cc -v
+
+            cd src
+
+            echo "===== autogen ====="
+            ./autogen.sh
+
+            echo "===== configure ====="
+            CC=cc ./configure CFLAGS="-Wall"
+
+            echo "===== build ====="
+            gmake
+
+            echo "===== test ====="
+            echo "% screen -v"
+            ./screen -v
+            echo "% screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' (should ret 1)"
+            ./screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' || echo $?
+            echo "% screen -ls (should ret 1)"
+            ./screen -ls || echo $?
+            echo "% screen -S averyvery -d -m bash -c 'ping -c 8 localhost'"
+            ./screen -S averyvery -d -m bash -c 'ping -c 8 localhost'
+            echo "% screen -ls"
+            ./screen -ls
+            echo "% make clean"
+            gmake clean
