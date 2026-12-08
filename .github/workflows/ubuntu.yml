@@ -1,0 +1,112 @@
+name: Ubuntu
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Ubuntu ${{ matrix.version }} / ${{ matrix.arch }}
+
+    runs-on: ${{ matrix.native && format('ubuntu-{0}{1}', matrix.version, matrix.suffix) || 'ubuntu-24.04' }}
+    timeout-minutes: ${{ matrix.native && 30 || 120 }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [ "26.04", "24.04", "22.04" ]
+        arch: [ x64, arm64, armhf, riscv64, ppc64le, s390x ]
+        include:
+          - { arch: x64,     native: true,  suffix: "" }
+          - { arch: arm64,   native: true,  suffix: "-arm" }
+          - { arch: armhf,   native: false, platform: linux/arm/v7 }
+          - { arch: riscv64, native: false, platform: linux/riscv64 }
+          - { arch: ppc64le, native: false, platform: linux/ppc64le }
+          - { arch: s390x,   native: false, platform: linux/s390x }
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: System info
+        if: matrix.native
+        run: |
+          lsb_release -a
+          uname -m
+
+      - name: Install dependencies
+        if: matrix.native
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential make libpam0g-dev autoconf gcc clang
+
+          autoconf --version
+          make -v
+          gcc -v
+          clang -v
+          dpkg -l libpam0g-dev
+
+      - name: autogen
+        shell: bash
+        working-directory: ${{github.workspace}}/src
+        run: ./autogen.sh
+
+      - name: gcc configure
+        shell: bash
+        working-directory: ${{github.workspace}}/src
+        if: matrix.native
+        run: cc=gcc ./configure CFLAGS="-Wall"
+
+      - name: gcc build
+        shell: bash
+        working-directory: ${{github.workspace}}/src
+        if: matrix.native
+        run: make
+
+      - name: test
+        shell: bash
+        working-directory: ${{github.workspace}}/src
+        if: matrix.native
+        run: |
+         echo "% screen -v"
+         ./screen -v
+         echo "% screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' (should ret 1)"
+         ./screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' || echo $?
+         echo "% screen -ls (should ret 1)"
+         ./screen -ls || echo $?
+         echo "% screen -S averyvery -d -m bash -c 'ping -c 8 localhost'"
+         ./screen -S averyvery -d -m bash -c 'ping -c 8 localhost'
+         echo "% screen -ls"
+         ./screen -ls
+         echo "% make clean"
+         make clean
+
+
+      # ---------- (armhf, riscv64, ppc64le, s390x) ----------
+      #- name: Set up QEMU
+      #  if: ${{ !matrix.native }}
+      #  uses: docker/setup-qemu-action@v3
+      #  with:
+      #    platforms: ${{ matrix.platform }}
+      #
+      #- name: Build and test in ubuntu:${{ matrix.version }} (${{ matrix.arch }})
+      #  if: ${{ !matrix.native }}
+      #  run: |
+      #   docker run --rm --platform ${{ matrix.platform }} \
+      #      -v "$PWD":/src -w /src ubuntu:${{ matrix.version }} \
+      #      bash -euxc '
+      #        uname -m
+      #        export DEBIAN_FRONTEND=noninteractive
+      #        apt-get update
+      #        apt-get install -y build-essential cmake
+      #      '
+      #
+      #- name: Upload artifact
+      #  uses: actions/upload-artifact@v4
+      #  with:
+      #    name: my_app-ubuntu-${{ matrix.version }}-${{ matrix.arch }}
+      #    path: build/my_app
+      #    if-no-files-found: error
