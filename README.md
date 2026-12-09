@@ -97,23 +97,24 @@ windows.
   <!-- FreeBSD -->
   <tr>
     <td><h2>FreeBSD</h2>clang and GCC build</td>
-    <td align="center">
-      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_x86.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_x86.yml/badge.svg" alt="FreeBSD 14.0 x86_64"></a><br>
-      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_x86_64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_x86_64.yml/badge.svg" alt="FreeBSD 13.3 x86_64"></a><br>
-      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_x86_64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_x86_64.yml/badge.svg" alt="FreeBSD 13.2 x86_64"></a>
+    <td align="center"><!-- x86_64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_15_0_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_15_0_x86_64.yml/badge.svg" alt="FreeBSD 15.0"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_14_4_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_14_4_x86_64.yml/badge.svg" alt="FreeBSD 14.4"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_14_3_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_14_3_x86_64.yml/badge.svg" alt="FreeBSD 14.3"></a>
     </td>
-    <td align="center">
-      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_aarch64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_aarch64.yml/badge.svg" alt="FreeBSD 14.0 aarch64"></a><br>
-      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_aarch64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_aarch64.yml/badge.svg" alt="FreeBSD 13.3 aarch64"></a><br>
-      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_aarch64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_aarch64.yml/badge.svg" alt="FreeBSD 13.2 aarch64"></a>
+    <td align="center"><!-- aarch64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_15_0_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_15_0_aarch64.yml/badge.svg" alt="FreeBSD 15.0"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_14_4_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_14_4_aarch64.yml/badge.svg" alt="FreeBSD 14.4"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_14_3_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_14_3_aarch64.yml/badge.svg" alt="FreeBSD 14.3"></a>
     </td>
-    <td></td>
+    <td align="center"><!-- riscv64 -->
+    </td>
   </tr>
 
   <!-- OpenBSD -->
