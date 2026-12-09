@@ -1,0 +1,56 @@
+name: OmniOS r151058 x86_64
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  omnios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: cpa.sh {0}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Start VM
+        uses: cross-platform-actions/action@v1.7.0
+        with:
+          operating_system: omnios
+          architecture: x86-64
+          version: 'r151058'
+          memory: 4G
+          sync_files: runner-to-vm
+
+      - name: System info
+        run: |
+          set -x
+          uname -a
+          cat /etc/release
+          echo "$SHELL"
+          env | sort
+
+      - name: Install dependencies
+        run: |
+          set -ex
+          # pkg install returns 4 when "nothing to do" - treat as success
+          sudo pkg install build-essential autoconf automake library/ncurses || [ $? -eq 4 ]
+          export PATH="/usr/gnu/bin:/opt/ooce/bin:$PATH"
+          which gcc gmake autoconf automake
+
+      - name: Build
+        run: |
+          set -ex
+          export PATH="/usr/gnu/bin:/opt/ooce/bin:$PATH"
+          cd src
+          ls -lah
+          ./autogen.sh
+          ./configure --disable-pam CFLAGS="-Wall"
+          gmake -j"$(psrinfo | wc -l)"
+
+      - name: Smoke test
+        run: |
+          set -x
+          cd src
+          ./screen -v
+          ./screen -ls || echo "screen -ls exit code: $?"
+          ./screen --help || true
