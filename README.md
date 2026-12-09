@@ -27,7 +27,7 @@ windows.
 
   <!-- Ubuntu -->
   <tr>
-    <td><h2>Ubuntu</h2>clang and GCC build)</td>
+    <td><h2>Ubuntu</h2>clang and GCC build</td>
     <td align="center"><!-- x86_64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_x86_64.yml/badge.svg" alt="Ubuntu 26.04"></a><br>
@@ -159,12 +159,16 @@ windows.
     <td></td>
   </tr>
 
-  <!-- Solaris -->
+  <!-- OmniOS -->
   <tr>
-    <td><h2>Solaris</h2>GCC build<br>(--disable-pam)</td>
-    <td align="center">
-      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/Solaris.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/Solaris.yml/badge.svg" alt="Solaris 11.4 x86_64"></a>
+    <td><h2>OmniOS</h2>GCC build<br>(--disable-pam)</td>
+    <td align="center"><!-- x86_64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/omnios_r151060_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/omnios_r151060_x86_64.yml/badge.svg" alt="OmniOS r151060"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/omnios_r151058_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/omnios_r151058_x86_64.yml/badge.svg" alt="OmniOS r151058"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/omnios_r151056_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/omnios_r151056_x86_64.yml/badge.svg" alt="OmniOS r151056">
     </td>
     <td></td>
     <td></td>
