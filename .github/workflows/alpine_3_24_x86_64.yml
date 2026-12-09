@@ -1,0 +1,36 @@
+name: Alpine 3.24 x86_64
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  alpine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build in Alpine 3.24 (x86_64)
+        run: |
+          docker run --rm \
+            --platform linux/amd64 \
+            -v "${{ github.workspace }}:/work" \
+            -w /work \
+            alpine:3.24 \
+            sh -c '
+              set -ex
+              uname -a
+              cat /etc/alpine-release
+              env | sort
+
+              apk add --no-cache bash build-base autoconf automake ncurses-dev
+
+              cd src
+              ls -lah
+              ./autogen.sh
+              ./configure --disable-pam CFLAGS="-Wall"
+              make -j"$(nproc)"
+
+              ./screen -v
+              ./screen -ls || echo "screen -ls exit code: $?"
+              ./screen --help || true
+            '
