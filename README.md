@@ -17,15 +17,143 @@ There is a scrollback history buffer for each virtual terminal and
 a copy-and-paste mechanism that allows moving text regions between
 windows.
 
-|  ```__________OS__________```| ```__________x86_64__________``` | ```__________aarch64__________``` | ```__________riscv64__________``` |
-|--|:---:|:---:|:---:|
-| <h2>Ubuntu</h2><br>(clang and gcc build)|[![Ubuntu 24.04 x86_64](https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_x86_64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_x86_64.yml)<br>[![Ubuntu 22.04 x86_64](https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_x86_64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_x86_64.yml)|[![Ubuntu 22.04 aarch64](https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_aarch64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_aarch64.yml)|[![Ubuntu 22.04 riscv64](https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_riscv64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_riscv64.yml)|
-| <h2>Alpine Linux</h2><br>(gcc build with [musl libc](https://musl.libc.org/))<br>(--disable-pam)||[![Alpine latest aarch64](https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_aarch64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_aarch64.yml)||
-| <h2>macOS</h2><br>(clang build)<br>(--disable-pam)||[![macOS 23.4.0 aarch64](https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_23_4_0_aarch64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_23_4_0_aarch64.yml)|
-| <h2>FreeBSD</h2><br>(clang and gcc build)|[![FreeBSD 14.0 x86_64](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_x86.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_x86.yml)<br>[![FreeBSD 13.3 x86_64](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_x86_64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_x86_64.yml)<br>[![FreeBSD 13.2 x86_64](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_x86_64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_x86_64.yml)    |[![FreeBSD 14.0 aarch64](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_aarch64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_aarch64.yml)<br>[![FreeBSD 13.3 aarch64](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_aarch64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_aarch64.yml)<br>[![FreeBSD 13.2 aarch64](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_aarch64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_aarch64.yml)|
-| <h2>OpenBSD</h2><br>(clang build)<br>(--disable-pam)|[![OpenBSD 7.5 x86_64](https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_5_x86_64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_5_x86_64.yml)[![OpenBSD 7.4 x86_64](https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_4_x86_64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_4_x86_64.yml)|[![OpenBSD 7.5 aarch64](https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_5_aarch64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_5_aarch64.yml)[![OpenBSD 7.4 aarch64](https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_4_aarch64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_4_aarch64.yml)|
-| <h2>NetBSD</h2><br>(clang build)|[![NetBSD 10.0 x86_64](https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_x86_64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_x86_64.yml)|[![NetBSD 10.0 aarch64](https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_aarch64.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_aarch64.yml)|
-| <h2>Solaris</h2>(gcc build)<br>(--disable-pam)|[![Solaris 11.4 x86_64](https://github.com/alexander-naumov/gnu-screen/actions/workflows/Solaris.yml/badge.svg)](https://github.com/alexander-naumov/gnu-screen/actions/workflows/Solaris.yml)||
+<table>
+  <tr>
+    <th><code>OS</code></th>
+    <th><code>x86_64</code></th>
+    <th><code>aarch64</code></th>
+    <th><code>riscv64</code></th>
+  </tr>
+
+  <!-- Ubuntu -->
+  <tr>
+    <td><h2>Ubuntu</h2>(clang and GCC build)</td>
+    <td align="center"><!-- x86_64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_x86_64.yml/badge.svg" alt="Ubuntu 26.04"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_x86_64.yml/badge.svg" alt="Ubuntu 24.04"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_x86_64.yml/badge.svg" alt="Ubuntu 22.04"></a>
+    </td>
+    <td align="center"><!-- aarch64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_aarch64.yml/badge.svg" alt="Ubuntu 26.04"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_aarch64.yml/badge.svg" alt="Ubuntu 24.04"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_aarch64.yml/badge.svg" alt="Ubuntu 22.04"></a>
+    </td>
+    <td align="center"><!-- riscv64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_riscv64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_riscv64.yml/badge.svg" alt="Ubuntu 26.04"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_riscv64.yml/badge.svg" alt="Ubuntu 24.04"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_riscv64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_riscv64.yml/badge.svg" alt="Ubuntu 22.04"></a>
+    </td>
+  </tr>
+
+  <!-- Alpine -->
+  <tr>
+    <td><h2>Alpine Linux</h2>GCC build<br>with <a href="https://musl.libc.org/">musl libc</a><br>(--disable-pam)</td>
+    <td align="center"><!-- x86_64 -->
+    </td>
+    <td align="center"><!-- aarch64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_aarch64.yml/badge.svg" alt="Alpine latest aarch64"></a>
+    </td>
+    <td align="center"><!-- riscv64 -->
+    </td>
+  </tr>
+
+  <!-- macOS -->
+  <tr>
+    <td><h2>macOS</h2>clang build<br>(--disable-pam)</td>
+    <td></td>
+    <td align="center">
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_23_4_0_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_23_4_0_aarch64.yml/badge.svg" alt="macOS 23.4.0 aarch64"></a>
+    </td>
+    <td></td>
+  </tr>
+
+  <!-- FreeBSD -->
+  <tr>
+    <td><h2>FreeBSD</h2>clang and GCC build</td>
+    <td align="center">
+      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_x86.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_x86.yml/badge.svg" alt="FreeBSD 14.0 x86_64"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_x86_64.yml/badge.svg" alt="FreeBSD 13.3 x86_64"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_x86_64.yml/badge.svg" alt="FreeBSD 13.2 x86_64"></a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/14.0_aarch64.yml/badge.svg" alt="FreeBSD 14.0 aarch64"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.3_aarch64.yml/badge.svg" alt="FreeBSD 13.3 aarch64"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen-on-freebsd/actions/workflows/13.2_aarch64.yml/badge.svg" alt="FreeBSD 13.2 aarch64"></a>
+    </td>
+    <td></td>
+  </tr>
+
+  <!-- OpenBSD -->
+  <tr>
+    <td><h2>OpenBSD</h2>clang build<br>(--disable-pam)</td>
+    <td align="center"><!-- x86_64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_8_0_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_8_0_x86_64.yml/badge.svg" alt="OpenBSD 8.0"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_9_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_9_x86_64.yml/badge.svg" alt="OpenBSD 7.9"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_8_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_8_x86_64.yml/badge.svg" alt="OpenBSD 7.8"></a>
+    </td>
+    <td align="center"><!-- aarch64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_8_0_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_8_0_aarch64.yml/badge.svg" alt="OpenBSD 8.0"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_9_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_9_aarch64.yml/badge.svg" alt="OpenBSD 7.9"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_8_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_8_aarch64.yml/badge.svg" alt="OpenBSD 7.8"></a>
+    </td>
+    <td align="center"><!-- riscv64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_8_0_riscv64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_8_0_riscv64.yml/badge.svg" alt="OpenBSD 8.0"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_9_riscv64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_9_riscv64.yml/badge.svg" alt="OpenBSD 7.9"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_8_riscv64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_7_8_riscv64.yml/badge.svg" alt="OpenBSD 7.8"></a>
+    </td>
+  </tr>
+
+  <!-- NetBSD -->
+  <tr>
+    <td><h2>NetBSD</h2>clang build</td>
+    <td align="center">
+      <a href="https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_x86_64.yml/badge.svg" alt="NetBSD 10.0 x86_64"></a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_aarch64.yml/badge.svg" alt="NetBSD 10.0 aarch64"></a>
+    </td>
+    <td></td>
+  </tr>
+
+  <!-- Solaris -->
+  <tr>
+    <td><h2>Solaris</h2>GCC build<br>(--disable-pam)</td>
+    <td align="center">
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/Solaris.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/Solaris.yml/badge.svg" alt="Solaris 11.4 x86_64"></a>
+    </td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
 
 <img align="center" src="screenshot.png" height="550">
 
