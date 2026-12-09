@@ -1,0 +1,66 @@
+name: Ubuntu 24.04 armhf
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: linux/arm/v7
+
+      - name: Build and test in ubuntu:24.04 (armhf)
+        run: |
+          docker run --rm -i --platform linux/arm/v7 \
+            -v "${{ github.workspace }}":/work -w /work/src \
+            ubuntu:24.04 \
+            bash -eo pipefail -s <<'EOF'
+          echo "===== System info ====="
+          cat /etc/os-release
+          uname -m
+
+          echo "===== Install dependencies ====="
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y build-essential make libpam0g-dev autoconf gcc clang iputils-ping
+          autoconf --version
+          make -v
+          gcc -v
+          clang -v
+          dpkg -l libpam0g-dev
+
+          echo "===== autogen ====="
+          ./autogen.sh
+
+          echo "===== gcc configure ====="
+          CC=gcc ./configure CFLAGS="-Wall"
+
+          echo "===== gcc build ====="
+          make
+
+          echo "===== test ====="
+          echo "% screen -v"
+          ./screen -v
+          echo "% screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' (should ret 1)"
+          ./screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' || echo $?
+          echo "% screen -ls (should ret 1)"
+          ./screen -ls || echo $?
+          echo "% screen -S averyvery -d -m bash -c 'ping -c 8 localhost'"
+          ./screen -S averyvery -d -m bash -c 'ping -c 8 localhost'
+          echo "% screen -ls"
+          ./screen -ls
+          echo "% make clean"
+          make clean
+          EOF

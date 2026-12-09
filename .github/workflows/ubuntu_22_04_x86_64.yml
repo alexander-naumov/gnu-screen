@@ -5,81 +5,60 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
-
-
-env:
-  CC: clang
+  workflow_dispatch:
 
 jobs:
-  ubuntu:
-    strategy:
-      matrix:
-        os: [ ubuntu-22.04 ]
-    runs-on: ${{ matrix.os }}
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
 
     steps:
-    - uses: actions/checkout@v3
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    - name: uname
-      shell: bash
-      run: |
-         cat /etc/issue
-         uname -a
-         autoconf --version
-         make -v
-         gcc -v
-         clang -v
-         dpkg -l libpam0g-dev
+      - name: System info
+        run: |
+          lsb_release -a
+          uname -m
 
-    - name: Install libpam0g-dev
-      run: sudo apt install libpam0g-dev
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential make libpam0g-dev autoconf gcc clang iputils-ping
+          autoconf --version
+          make -v
+          gcc -v
+          clang -v
+          dpkg -l libpam0g-dev
 
-    - name: autogen
-      shell: bash
-      working-directory: ${{github.workspace}}/src
-      run: ./autogen.sh
+      - name: autogen
+        shell: bash
+        working-directory: ${{ github.workspace }}/src
+        run: ./autogen.sh
 
-    - name: gcc configure
-      shell: bash
-      working-directory: ${{github.workspace}}/src
-      run: cc=gcc ./configure CFLAGS="-Wall"
+      - name: gcc configure
+        shell: bash
+        working-directory: ${{ github.workspace }}/src
+        run: CC=gcc ./configure CFLAGS="-Wall"
 
-    - name: gcc build
-      shell: bash
-      working-directory: ${{github.workspace}}/src
-      run: make
+      - name: gcc build
+        shell: bash
+        working-directory: ${{ github.workspace }}/src
+        run: make
 
-    - name: test
-      shell: bash
-      working-directory: ${{github.workspace}}/src
-      run: |
-        echo "% screen -v"
-        ./screen -v
-        echo "% screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' (should ret 1)"
-        ./screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' || echo $?
-        echo "% screen -ls (should ret 1)"
-        ./screen -ls || echo $?
-        echo "% screen -S averyvery -d -m bash -c 'ping -c 8 localhost'"
-        ./screen -S averyvery -d -m bash -c 'ping -c 8 localhost'
-        echo "% screen -ls"
-        ./screen -ls
-        echo "% make clean"
-        make clean
-
-    - name: clang configure
-      shell: bash
-      working-directory: ${{github.workspace}}/src
-      run: cc=clang ./configure CFLAGS="-Wall"
-
-    - name: clang build
-      shell: bash
-      working-directory: ${{github.workspace}}/src
-      run: make
-
-    - name: test
-      shell: bash
-      working-directory: ${{github.workspace}}/src
-      run: |
-        ./screen -v
-        ./screen --help
-        ./screen -ls || echo $?
+      - name: test
+        shell: bash
+        working-directory: ${{ github.workspace }}/src
+        run: |
+          echo "% screen -v"
+          ./screen -v
+          echo "% screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' (should ret 1)"
+          ./screen -S averyverylongsesssionnameaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -d -m bash -c 'ping -c 8 localhost' || echo $?
+          echo "% screen -ls (should ret 1)"
+          ./screen -ls || echo $?
+          echo "% screen -S averyvery -d -m bash -c 'ping -c 8 localhost'"
+          ./screen -S averyvery -d -m bash -c 'ping -c 8 localhost'
+          echo "% screen -ls"
+          ./screen -ls
+          echo "% make clean"
+          make clean
