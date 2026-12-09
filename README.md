@@ -56,7 +56,7 @@ windows.
 
   <!-- Alpine -->
   <tr>
-    <td><h2>Alpine Linux</h2>gcc build<br>with <a href="https://musl.libc.org/">musl libc</a><br>(--disable-pam)</td>
+    <td><h2>Alpine Linux</h2>GCC build<br>with <a href="https://musl.libc.org/">musl libc</a><br>(--disable-pam)</td>
     <td align="center"><!-- x86_64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_25_x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_25_x86_64.yml/badge.svg" alt="Alpine 3.25"></a><br>
@@ -86,10 +86,16 @@ windows.
   <!-- macOS -->
   <tr>
     <td><h2>macOS</h2>clang build<br>(--disable-pam)</td>
-    <td></td>
-    <td align="center">
-      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_23_4_0_aarch64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_23_4_0_aarch64.yml/badge.svg" alt="macOS 23.4.0 aarch64"></a>
+    <td align="center"><!-- x86_64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_15_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_15_x86_64.yml/badge.svg" alt="macOS 15"></a>
+    <td align="center"><!-- aarch64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_26_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_26_aarch64.yml/badge.svg" alt="macOS 26"></a><br>
+    <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_15_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_15_aarch64.yml/badge.svg" alt="macOS 15"></a><br>
+    <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_14_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_14_aarch64.yml/badge.svg" alt="macOS 14"></a>
     </td>
     <td></td>
   </tr>
