@@ -1,0 +1,54 @@
+name: OpenBSD 8.0 x86_64
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  openbsd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: cpa.sh {0}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Start VM
+        uses: cross-platform-actions/action@v1.7.0
+        with:
+          operating_system: openbsd
+          architecture: x86-64
+          version: '8.0'
+          memory: 4G
+          sync_files: runner-to-vm
+
+      - name: System info
+        run: |
+          set -x
+          uname -a
+          echo "$SHELL"
+          env | sort
+
+      - name: Install dependencies
+        run: |
+          set -ex
+          sudo pkg_add -I gmake automake%1.16 autoconf%2.71
+          ls -la /usr/local/bin/aclocal-*
+
+      - name: Build
+        run: |
+          set -ex
+          export AUTOCONF_VERSION=2.71
+          export AUTOMAKE_VERSION=1.16
+          cd src
+          ls -lah
+          ./autogen.sh
+          ./configure --disable-pam CFLAGS="-Wall"
+          gmake -j"$(sysctl -n hw.ncpuonline)"
+
+      - name: Smoke test
+        run: |
+          set -x
+          cd src
+          ./screen -v
+          ./screen -ls || echo "screen -ls exit code: $?"
+          ./screen --help || true
