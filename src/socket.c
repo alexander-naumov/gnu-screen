@@ -105,8 +105,14 @@ static bool CheckPassword(const char *password);
 static void PasswordProcessInput(char *, size_t);
 
 static void KillUnpriv(pid_t pid, int sig) {
-       UserContext();
-       UserReturn(kill(pid, sig));
+	/* same pattern as CheckPid(): only the user-context branch may UserReturn() */
+	if (eff_uid == real_uid) {
+		(void)kill(pid, sig);
+		return;
+	}
+	if (UserContext() > 0)
+		UserReturn(kill(pid, sig));
+	(void)UserStatus();
 }
 
 #define SOCKMODE (S_IWRITE | S_IREAD | (displays ? S_IEXEC : 0) | (multi ? 1 : 0))
@@ -704,7 +710,8 @@ static int CreateTempDisplay(Message *m, int recvfd, Window *win)
 				int unused_result = write(i, "Access to session denied.\n", 26);
 				(void)unused_result; /* unused */
 				close(i);
-				Kill(pid, SIG_BYE);
+				/* never signal a client-supplied pid with elevated rights */
+				KillUnpriv(pid, SIG_BYE);
 				Msg(0, "Attach: access denied for user %s.", user);
 				return -1;
 			}
@@ -1196,49 +1203,69 @@ static void AskPassword(Message *m)
 #else                                   /* Linux, BSD, etc. */
 # define PAM_MSG_CONST const
 #endif
+/*
+ * PAM conversation: answer every password prompt with the password passed
+ * in 'data' (a NUL-terminated string owned by the caller). Return one
+ * response per message, as the PAM API requires.
+ */
 static int screen_conv(int num_msg, PAM_MSG_CONST struct pam_message **msg,
 		struct pam_response **resp, void *data)
 {
-	(void)num_msg;	/* unused */
-	(void)msg;	/* unused */
+	const char *password = data;
+	struct pam_response *reply;
+	int i;
 
-	*resp = (struct pam_response *)data;
+	if (num_msg <= 0 || !password)
+		return PAM_CONV_ERR;
+
+	reply = calloc((size_t)num_msg, sizeof(*reply));
+	if (!reply)
+		return PAM_BUF_ERR;
+
+	for (i = 0; i < num_msg; i++) {
+		if (msg[i]->msg_style == PAM_PROMPT_ECHO_OFF ||
+		    msg[i]->msg_style == PAM_PROMPT_ECHO_ON) {
+			reply[i].resp = strdup(password);
+			if (!reply[i].resp) {
+				while (i-- > 0)
+					free(reply[i].resp);
+				free(reply);
+				return PAM_BUF_ERR;
+			}
+		}
+		reply[i].resp_retcode = 0;
+	}
+	*resp = reply;	/* freed by libpam */
 	return PAM_SUCCESS;
 }
 
 static bool CheckPassword(const char *password) {
 	bool ret = false;
-
-	struct pam_response *reply;
-
 	pam_handle_t *pamh = NULL;
 	struct pam_conv pamc;
 	int pam_ret;
-	char *tty_name;
+	const char *tty_name;
 
-	reply = (struct pam_response *)malloc(sizeof(struct pam_response));  
-
-	reply[0].resp = strdup(password);  
-	reply[0].resp_retcode = 0;  
-
-	pamc.conv = &screen_conv; 
-	pamc.appdata_ptr = (void *)reply;
-	pam_ret= pam_start("screen", ppp->pw_name, &pamc, &pamh);
-	if (pam_ret!= PAM_SUCCESS) {
+	/* the conversation function only borrows 'password'; nothing to free */
+	pamc.conv = &screen_conv;
+	pamc.appdata_ptr = (void *)password;
+	pam_ret = pam_start("screen", ppp->pw_name, &pamc, &pamh);
+	if (pam_ret != PAM_SUCCESS)
 		return false;
-	}
 
-	if (strncmp(attach_tty, "/dev/", 5) == 0) {
+	if (strncmp(attach_tty, "/dev/", 5) == 0)
 		tty_name = attach_tty + 5;
-	} else {
+	else
 		tty_name = attach_tty;
-	}
 	pam_ret = pam_set_item(pamh, PAM_TTY, tty_name);
 	if (pam_ret != PAM_SUCCESS) {
+		pam_end(pamh, pam_ret);	/* do not leak the handle :) */
 		return false;
 	}
 
 	pam_ret = pam_authenticate(pamh, 0);
+	if (pam_ret == PAM_SUCCESS)	/* also check expired/locked accounts */
+		pam_ret = pam_acct_mgmt(pamh, 0);
 	pam_end(pamh, pam_ret);
 
 	if (pam_ret == PAM_MAXTRIES) {
@@ -1432,6 +1459,8 @@ static void DoCommandMsg(Message *mp)
 	}
 	if (fc != fullcmd)
 		*--fc = 0;
+	else
+		*fc = '\0';	/* nargs == 0: do not hand uninitialised stack to Parse() */
 	if (Parse(fullcmd, ARRAY_SIZE(fullcmd), args, argl) <= 0) {
 		queryflag = -1;
 		return;

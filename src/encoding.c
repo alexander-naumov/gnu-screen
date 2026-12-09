@@ -1027,6 +1027,7 @@ void utf8_handle_comb(unsigned int c, struct mchar *mc)
 			if (combchars[0x801])
 				free(combchars[0x801]);
 			free(combchars);
+			combchars = NULL;
 			return;
 		}
 		combchars[0x800]->c1 = 0x000;

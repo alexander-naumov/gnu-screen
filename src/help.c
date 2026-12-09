@@ -235,7 +235,7 @@ static int helppage(void)
 				for (key = 0; key < 256 + KMAP_KEYS; key++)
 					if (ktabp[key].nr == n && ktabp[key].args == noargs
 					    && strlen(buf) < ARRAY_SIZE(buf) - 7) {
-						strcat(buf, " ");
+						strlcat(buf, " ", sizeof(buf));
 						add_key_to_buf(buf, key);
 					}
 				PadStr(comms[n].name, helpdata->mcom, x, crow);

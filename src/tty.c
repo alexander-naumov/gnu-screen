@@ -894,6 +894,7 @@ int TtyGrabConsole(int fd, bool on, char *rc_name)
  * Will not write more than 256 characters to buf.
  * Returns buf;
  */
+#define MODEM_STATUS_BUFSIZE 256
 char *TtyGetModemStatus(int fd, char *buf)
 {
 	char *p = buf;
@@ -971,9 +972,9 @@ char *TtyGetModemStatus(int fd, char *buf)
 #endif
 	{
 #ifdef TIOCGSOFTCAR
-		sprintf(p, "NO-TTY? %s", softcar ? "(CD)" : "CD");
+	        snprintf(p, MODEM_STATUS_BUFSIZE - (p - buf), "NO-TTY? %s", softcar ? "(CD)" : "CD");
 #else
-		sprintf(p, "NO-TTY?");
+	        snprintf(p, MODEM_STATUS_BUFSIZE - (p - buf), "NO-TTY?");
 #endif
 		p += strlen(p);
 	} else {
@@ -1066,7 +1067,7 @@ char *TtyGetModemStatus(int fd, char *buf)
 	}
 #else
 #ifdef TIOCGSOFTCAR
-	sprintf(p, " %s", softcar ? "(CD)", "CD");
+	snprintf(p, MODEM_STATUS_BUFSIZE - (p - buf), " %s", softcar ? "(CD)" : "CD");
 	p += strlen(p);
 #endif
 #endif

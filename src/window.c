@@ -1153,7 +1153,7 @@ static int ForkWindow(Window *win, char **args, char *ttyn)
 			(void)fcntl(newfd, F_SETFL, 0);
 		}
 		NewEnv[2] = MakeTermcap(display == NULL || win->w_aflag);
-		strcpy(shellbuf, "SHELL=");
+		strlcpy(shellbuf, "SHELL=", sizeof(shellbuf));
 		strncpy(shellbuf + 6, ShellProg + (*ShellProg == '-'), ARRAY_SIZE(shellbuf) - 7);
 		shellbuf[ARRAY_SIZE(shellbuf) - 1] = 0;
 		NewEnv[4] = shellbuf;
@@ -1210,7 +1210,7 @@ void execvpe(char *prog, char **args, char **env)
 			*p++ = '/';
 		if (p - buf + strlen(prog) >= ARRAY_SIZE(buf) - 1)
 			continue;
-		strcpy(p, prog);
+		strlcpy(p, prog, sizeof(buf) - (p - buf));
 		execve(buf, args, env);
 		switch (errno) {
 		case ENOEXEC:
@@ -1922,18 +1922,18 @@ void WindowDied(Window *p, int wstat, int wstat_valid)
 		if (wstat_valid) {
 			if (WIFEXITED(wstat))
 				if (WEXITSTATUS(wstat))
-					sprintf(reason, "terminated with exit status %d", WEXITSTATUS(wstat));
+					snprintf(reason, sizeof(reason), "terminated with exit status %d", WEXITSTATUS(wstat));
 				else
-					sprintf(reason, "terminated normally");
+					snprintf(reason, sizeof(reason), "terminated normally");
 			else if (WIFSIGNALED(wstat))
-				sprintf(reason, "terminated with signal %d%s", WTERMSIG(wstat),
+				snprintf(reason, sizeof(reason), "terminated with signal %d%s", WTERMSIG(wstat),
 #ifdef WCOREDUMP
 					WCOREDUMP(wstat) ? " (core file generated)" : "");
 #else
 					"");
 #endif
 		} else
-			sprintf(reason, "detached from window");
+			snprintf(reason, sizeof(reason), "detached from window");
 
 		(void)time(&now);
 		s = ctime(&now);
@@ -1952,7 +1952,7 @@ void WindowDied(Window *p, int wstat, int wstat_valid)
 		ResetWindow(p);
 		/* p->w_y = p->w_bot; */
 		p->w_y = MFindUsedLine(p, p->w_bot, 1);
-		sprintf(buf, "\n\r=== Command %s (%s) ===", reason, s ? s : "?");
+		snprintf(buf, sizeof(buf), "\n\r=== Command %s (%s) ===", reason, s ? s : "?");
 		WriteString(p, buf, strlen(buf));
 		if (p->w_poll_zombie_timeout) {
 			SetTimeout(&p->w_zombieev, p->w_poll_zombie_timeout * 1000);

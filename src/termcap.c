@@ -647,7 +647,7 @@ static void AddCap(char *s)
 
 	n = strlen(s);
 	if (Termcaplen + n < TERMCAP_BUFSIZE - 1) {
-		strcpy(Termcap + Termcaplen, s);
+	        strlcpy(Termcap + Termcaplen, s, sizeof(Termcap) - Termcaplen);
 		Termcaplen += n;
 		tcLineLen += n;
 	}
@@ -673,8 +673,8 @@ char *MakeTermcap(bool aflag)
 		tname = "vt100";
 	}
 	if ((s = getenv("SCREENCAP")) && strlen(s) < TERMCAP_BUFSIZE) {
-		sprintf(Termcap, "TERMCAP=%s", s);
-		strcpy(Term, "TERM=screen");
+	        snprintf(Termcap, sizeof(Termcap), "TERMCAP=%s", s);
+	        strlcpy(Term, "TERM=screen", sizeof(Term));
 		return Termcap;
 	}
 	Termcaplen = 0;
@@ -683,29 +683,29 @@ char *MakeTermcap(bool aflag)
 		screenterm[MAXTERMLEN] = '\0';
 	}
 	do {
-		strcpy(Term, "TERM=");
+	        strlcpy(Term, "TERM=", sizeof(Term));
 		p = Term + 5;
 		if (!aflag && strlen(screenterm) + strlen(tname) < MAXSTR - 1) {
-			sprintf(p, "%s.%s", screenterm, tname);
+			snprintf(p, sizeof(Term) - 5, "%s.%s", screenterm, tname);
 			if (e_tgetent(buf, p) == 1)
 				break;
 		}
 		if (nwin_default.bce) {
-			sprintf(p, "%s-bce", screenterm);
+			snprintf(p, sizeof(Term) - 5, "%s-bce", screenterm);
 			if (e_tgetent(buf, p) == 1)
 				break;
 		}
-		strcpy(p, screenterm);
+	        strlcpy(p, screenterm, sizeof(Term) - 5);
 		if (e_tgetent(buf, p) == 1)
 			break;
-		strcpy(p, "vt100");
+	        strlcpy(p, "vt100", sizeof(Term) - 5);
 	}
 	while (0);		/* Goto free programming... */
 
 	tcLineLen = 100;	/* Force NL */
 	if (strlen(Term) > TERMCAP_BUFSIZE - 40)
-		strcpy(Term, "too_long");
-	sprintf(Termcap, "TERMCAP=SC|%s|VT 100/ANSI X3.64 virtual terminal:", Term + 5);
+	        strlcpy(Term, "too_long", sizeof(Term));
+	snprintf(Termcap, sizeof(Termcap), "TERMCAP=SC|%s|VT 100/ANSI X3.64 virtual terminal:", Term + 5);
 	Termcaplen = strlen(Termcap);
 	if (extra_outcap && *extra_outcap) {
 		for (cp = extra_outcap; (p = strchr(cp, ':')); cp = p) {
@@ -717,10 +717,10 @@ char *MakeTermcap(bool aflag)
 		tcLineLen = 100;	/* Force NL */
 	}
 	if (Termcaplen + strlen(TermcapConst) < TERMCAP_BUFSIZE) {
-		strcpy(Termcap + Termcaplen, TermcapConst);
+	        strlcpy(Termcap + Termcaplen, TermcapConst, sizeof(Termcap) - Termcaplen);
 		Termcaplen += strlen(TermcapConst);
 	}
-	sprintf(buf, "li#%d:co#%d:", height, width);
+	snprintf(buf, sizeof(buf), "li#%d:co#%d:", height, width);
 	AddCap(buf);
 	AddCap("am:");
 	if (aflag || (force_vt && !D_COP) || D_CLP || !D_AM) {
@@ -849,7 +849,7 @@ char *MakeTermcap(bool aflag)
 		case T_FLG:
 			if (D_tcs[i].flg == 0)
 				break;
-			sprintf(buf, "%s:", term[i].tcname);
+			snprintf(buf, sizeof(buf), "%s:", term[i].tcname);
 			AddCap(buf);
 			break;
 		default:
@@ -903,7 +903,7 @@ static void MakeString(char *cap, char *buf, int buflen, char *s)
 			*p++ = 'E';
 			break;
 		case ':':
-			strcpy(p, "\\072");
+			strlcpy(p, "\\072", buf + buflen - p);
 			p += 4;
 			break;
 		case '^':
@@ -913,7 +913,7 @@ static void MakeString(char *cap, char *buf, int buflen, char *s)
 			break;
 		default:
 			if (c >= 200) {
-				sprintf(p, "\\%03o", c & 0377);
+				snprintf(p, buf + buflen - p, "\\%03o", c & 0377);
 				p += 4;
 			} else if (c < ' ') {
 				*p++ = '^';
