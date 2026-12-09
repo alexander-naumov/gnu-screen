@@ -148,13 +148,21 @@ windows.
   <!-- NetBSD -->
   <tr>
     <td><h2>NetBSD</h2>clang build</td>
-    <td align="center">
-      <a href="https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_x86_64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_x86_64.yml/badge.svg" alt="NetBSD 10.0 x86_64"></a>
+    <td align="center"><!-- x86_64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_11_1_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_11_1_x86_64.yml/badge.svg" alt="NetBSD 11.1"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_11_0_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_11_0_x86_64.yml/badge.svg" alt="NetBSD 11.0"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_10_2_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_10_2_x86_64.yml/badge.svg" alt="NetBSD 10.2"></a>
     </td>
-    <td align="center">
-      <a href="https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_aarch64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen-on-netbsd/actions/workflows/netbsd_10_0_aarch64.yml/badge.svg" alt="NetBSD 10.0 aarch64"></a>
+    <td align="center"><!-- aarch64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_11_1_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_11_1_aarch64.yml/badge.svg" alt="NetBSD 11.1"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_11_0_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_11_0_aarch64.yml/badge.svg" alt="NetBSD 11.0"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_10_2_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_10_2_aarch64.yml/badge.svg" alt="NetBSD 10.2"></a>
     </td>
     <td></td>
   </tr>
