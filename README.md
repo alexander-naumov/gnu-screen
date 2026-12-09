@@ -27,7 +27,7 @@ windows.
 
   <!-- Ubuntu -->
   <tr>
-    <td><h2>Ubuntu</h2>(clang and GCC build)</td>
+    <td><h2>Ubuntu</h2>clang and GCC build)</td>
     <td align="center"><!-- x86_64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_x86_64.yml/badge.svg" alt="Ubuntu 26.04"></a><br>
@@ -39,7 +39,7 @@ windows.
     <td align="center"><!-- aarch64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_aarch64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_aarch64.yml/badge.svg" alt="Ubuntu 26.04"></a><br>
-      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_x86_64.yml">
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_aarch64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_aarch64.yml/badge.svg" alt="Ubuntu 24.04"></a><br>
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_aarch64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_aarch64.yml/badge.svg" alt="Ubuntu 22.04"></a>
@@ -47,7 +47,7 @@ windows.
     <td align="center"><!-- riscv64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_riscv64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_riscv64.yml/badge.svg" alt="Ubuntu 26.04"></a><br>
-      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_x86_64.yml">
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_riscv64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_riscv64.yml/badge.svg" alt="Ubuntu 24.04"></a><br>
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_riscv64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_riscv64.yml/badge.svg" alt="Ubuntu 22.04"></a>
@@ -56,14 +56,30 @@ windows.
 
   <!-- Alpine -->
   <tr>
-    <td><h2>Alpine Linux</h2>GCC build<br>with <a href="https://musl.libc.org/">musl libc</a><br>(--disable-pam)</td>
+    <td><h2>Alpine Linux</h2>gcc build<br>with <a href="https://musl.libc.org/">musl libc</a><br>(--disable-pam)</td>
     <td align="center"><!-- x86_64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_25_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_25_x86_64.yml/badge.svg" alt="Alpine 3.25"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_24_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_24_x86_64.yml/badge.svg" alt="Alpine 3.24"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_23_x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_23_x86_64.yml/badge.svg" alt="Alpine 3.23"></a>
     </td>
     <td align="center"><!-- aarch64 -->
-      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_aarch64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_aarch64.yml/badge.svg" alt="Alpine latest aarch64"></a>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_25_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_25_aarch64.yml/badge.svg" alt="Alpine 3.25"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_24_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_24_aarch64.yml/badge.svg" alt="Alpine 3.24"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_23_aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_23_aarch64.yml/badge.svg" alt="Alpine 3.23"></a>
     </td>
     <td align="center"><!-- riscv64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_25_riscv64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_25_riscv64.yml/badge.svg" alt="Alpine 3.25"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_24_riscv64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_24_riscv64.yml/badge.svg" alt="Alpine 3.24"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_23_riscv64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_23_riscv64.yml/badge.svg" alt="Alpine 3.23"></a>
     </td>
   </tr>
 
