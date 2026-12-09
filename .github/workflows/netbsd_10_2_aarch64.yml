@@ -25,7 +25,6 @@ jobs:
         run: |
           set -x
           uname -a
-          sysctl -n hw.ncpu
           echo "$SHELL"
           env | sort
 
