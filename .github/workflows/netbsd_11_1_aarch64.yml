@@ -1,0 +1,54 @@
+name: NetBSD 11.1 aarch64
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  netbsd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: cpa.sh {0}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Start VM
+        uses: cross-platform-actions/action@v1.7.0
+        with:
+          operating_system: netbsd
+          architecture: arm64
+          version: '11.1'
+          memory: 4G
+          sync_files: runner-to-vm
+
+      - name: System info
+        run: |
+          set -x
+          uname -a
+          sysctl -n hw.ncpu
+          echo "$SHELL"
+          env | sort
+
+      - name: Install dependencies
+        run: |
+          set -ex
+          sudo pkgin -y update
+          sudo pkgin -y install autoconf automake gmake
+          which cc gmake autoconf automake
+
+      - name: Build
+        run: |
+          set -ex
+          cd src
+          ls -lah
+          ./autogen.sh
+          ./configure --disable-pam CFLAGS="-Wall"
+          gmake -j"$(sysctl -n hw.ncpu)"
+
+      - name: Smoke test
+        run: |
+          set -x
+          cd src
+          ./screen -v
+          ./screen -ls || echo "screen -ls exit code: $?"
+          ./screen --help || true
