@@ -1,44 +1,41 @@
-name: Ubuntu
+name: Ubuntu build (reusable)
 
 on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: "Ubuntu version, e.g. 26.04"
+        required: true
+        type: string
+      arch:
+        description: "x86_64 | aarch64 | armhf | riscv64 | ppc64le | s390x"
+        required: true
+        type: string
 
 jobs:
   build:
-    name: Ubuntu ${{ matrix.version }} / ${{ matrix.arch }}
+    name: Ubuntu ${{ inputs.version }} / ${{ inputs.arch }}
 
-    runs-on: ${{ matrix.native && format('ubuntu-{0}{1}', matrix.version, matrix.suffix) || 'ubuntu-24.04' }}
-    timeout-minutes: ${{ matrix.native && 30 || 120 }}
+    runs-on: ${{ inputs.arch == 'x86_64' && format('ubuntu-{0}', inputs.version) || inputs.arch == 'aarch64' && format('ubuntu-{0}-arm', inputs.version) || 'ubuntu-24.04' }}
+    timeout-minutes: ${{ (inputs.arch == 'x86_64' || inputs.arch == 'aarch64') && 30 || 120 }}
 
-    strategy:
-      fail-fast: false
-      matrix:
-        version: [ "26.04", "24.04", "22.04" ]
-        arch: [ x64, arm64, armhf, riscv64, ppc64le, s390x ]
-        include:
-          - { arch: x64,     native: true,  suffix: "" }
-          - { arch: arm64,   native: true,  suffix: "-arm" }
-          - { arch: armhf,   native: false, platform: linux/arm/v7 }
-          - { arch: riscv64, native: false, platform: linux/riscv64 }
-          - { arch: ppc64le, native: false, platform: linux/ppc64le }
-          - { arch: s390x,   native: false, platform: linux/s390x }
+    env:
+      NATIVE: ${{ inputs.arch == 'x86_64' || inputs.arch == 'aarch64' }}
+      PLATFORM: ${{ inputs.arch == 'armhf' && 'linux/arm/v7' || format('linux/{0}', inputs.arch) }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # ---------- Native (x86_64, aarch64) ----------
       - name: System info
-        if: matrix.native
+        if: env.NATIVE == 'true'
         run: |
           lsb_release -a
           uname -m
 
       - name: Install dependencies
-        if: matrix.native
+        if: env.NATIVE == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential make libpam0g-dev autoconf gcc clang
@@ -52,24 +49,25 @@ jobs:
       - name: autogen
         shell: bash
         working-directory: ${{github.workspace}}/src
+        if: env.NATIVE == 'true'
         run: ./autogen.sh
 
       - name: gcc configure
         shell: bash
         working-directory: ${{github.workspace}}/src
-        if: matrix.native
-        run: cc=gcc ./configure CFLAGS="-Wall"
+        if: env.NATIVE == 'true'
+        run: CC=gcc ./configure CFLAGS="-Wall"
 
       - name: gcc build
         shell: bash
         working-directory: ${{github.workspace}}/src
-        if: matrix.native
+        if: env.NATIVE == 'true'
         run: make
 
       - name: test
         shell: bash
         working-directory: ${{github.workspace}}/src
-        if: matrix.native
+        if: env.NATIVE == 'true'
         run: |
          echo "% screen -v"
          ./screen -v
@@ -84,19 +82,19 @@ jobs:
          echo "% make clean"
          make clean
 
-      # ---------- (armhf, riscv64, ppc64le, s390x) ----------
+      # ---------- QEMU (armhf, riscv64, ppc64le, s390x) ----------
       - name: Set up QEMU
-        if: ${{ !matrix.native }}
+        if: env.NATIVE != 'true'
         uses: docker/setup-qemu-action@v3
         with:
-          platforms: ${{ matrix.platform }}
+          platforms: ${{ env.PLATFORM }}
 
-      - name: Build and test in ubuntu:${{ matrix.version }} (${{ matrix.arch }})
-        if: ${{ !matrix.native }}
+      - name: Build and test in ubuntu:${{ inputs.version }} (${{ inputs.arch }})
+        if: env.NATIVE != 'true'
         run: |
-          docker run --rm -i --platform ${{ matrix.platform }} \
+          docker run --rm -i --platform ${{ env.PLATFORM }} \
             -v "${{ github.workspace }}":/work -w /work/src \
-            ubuntu:${{ matrix.version }} \
+            ubuntu:${{ inputs.version }} \
             bash -eo pipefail -s <<'EOF'
           echo "===== System info ====="
           cat /etc/os-release
