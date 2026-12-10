@@ -65,7 +65,7 @@ jobs:
           echo "% make clean"
           make clean
 
-     - name: clang configure
+      - name: clang configure
         shell: bash
         working-directory: ${{ github.workspace }}/src
         run: CC=clang ./configure CFLAGS="-Wall"
