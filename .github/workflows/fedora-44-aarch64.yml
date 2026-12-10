@@ -1,0 +1,38 @@
+name: Fedora 44 aarch64
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  fedora:
+    # Нативный ARM64-раннер: без эмуляции, быстро
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build in Fedora 44 (aarch64)
+        run: |
+          docker run --rm \
+            --platform linux/arm64 \
+            -v "${{ github.workspace }}:/work" \
+            -w /work \
+            fedora:44 \
+            sh -c '
+              set -ex
+              uname -a
+              cat /etc/fedora-release
+              env | sort
+
+              dnf install -y --setopt=install_weak_deps=False \
+                bash gcc make autoconf automake ncurses-devel pam-devel libxcrypt-devel
+
+              cd src
+              ls -lah
+              ./autogen.sh
+              ./configure CFLAGS="-Wall"
+              make -j"$(nproc)"
+
+              ./screen -v
+              ./screen -ls || echo "screen -ls exit code: $?"
+              ./screen --help || true
+            '
