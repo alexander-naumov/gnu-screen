@@ -27,7 +27,9 @@ windows.
 
   <!-- Ubuntu -->
   <tr>
-    <td><h2>Ubuntu</h2>clang and GCC build</td>
+    <td><h2><a href="https://ubuntu.com">Ubuntu</a></h2><br>
+      <a href="https://ubuntu.com/developers/docs/reference/availability/llvm/">clang</a> and GCC build
+    </td>
     <td align="center"><!-- x86_64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_x86_64.yml/badge.svg" alt="Ubuntu 26.04"></a><br>
@@ -56,7 +58,9 @@ windows.
 
   <!-- Alpine -->
   <tr>
-    <td><h2>Alpine Linux</h2>GCC build<br>with <a href="https://musl.libc.org/">musl libc</a><br>(--disable-pam)</td>
+    <td><h2><a href="https://alpinelinux.org">Alpine Linux</a></h2><br>
+       GCC build<br>with <a href="https://musl.libc.org/">musl libc</a><br>(--disable-pam)
+    </td>
     <td align="center"><!-- x86_64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_25_x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/alpine_3_25_x86_64.yml/badge.svg" alt="Alpine 3.25"></a><br>
@@ -85,7 +89,9 @@ windows.
 
  <!-- fedora -->
   <tr>
-    <td><h2>fedora</h2>clang and GCC build</td>
+    <td><h2><a href="https://fedoraproject.org">fedora</a></h2><br>
+      clang and GCC build
+    </td>
     <td align="center"><!-- x86_64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-45-x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-45-x86_64.yml/badge.svg" alt="fedora 45"></a><br>
@@ -114,7 +120,9 @@ windows.
 
   <!-- macOS -->
   <tr>
-    <td><h2>macOS</h2>clang build<br>(--disable-pam)</td>
+    <td><h2><a href="https://www.apple.com/uk/os/macos/">macOS</a></h2><br>
+      clang build<br>(--disable-pam)
+    </td>
     <td align="center"><!-- x86_64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_15_x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/macos_15_x86_64.yml/badge.svg" alt="macOS 15"></a>
@@ -131,7 +139,9 @@ windows.
 
   <!-- FreeBSD -->
   <tr>
-    <td><h2>FreeBSD</h2>clang and GCC build</td>
+    <td><h2><a href="https://freebsd.org">FreeBSD</a></h2><br>
+      clang and GCC build
+    </td>
     <td align="center"><!-- x86_64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_15_0_x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/freebsd_15_0_x86_64.yml/badge.svg" alt="FreeBSD 15.0"></a><br>
@@ -154,7 +164,9 @@ windows.
 
   <!-- OpenBSD -->
   <tr>
-    <td><h2>OpenBSD</h2>clang build<br>(--disable-pam)</td>
+    <td><h2><a href="https://openbsd.org">OpenBSD</a></h2><br>
+      <a href="https://man.openbsd.org/clang.1">clang</a> build<br>(--disable-pam)
+    </td>
     <td align="center"><!-- x86_64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_8_0_x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/openbsd_8_0_x86_64.yml/badge.svg" alt="OpenBSD 8.0"></a><br>
@@ -183,7 +195,9 @@ windows.
 
   <!-- NetBSD -->
   <tr>
-    <td><h2>NetBSD</h2>clang build</td>
+    <td><h2><a href="https://netbsd.org">NetBSD</a></h2><br>
+      clang build
+    </td>
     <td align="center"><!-- x86_64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_11_1_x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/netbsd_11_1_x86_64.yml/badge.svg" alt="NetBSD 11.1"></a><br>
@@ -205,7 +219,9 @@ windows.
 
   <!-- OmniOS -->
   <tr>
-    <td><h2>OmniOS</h2>GCC build<br>(--disable-pam)</td>
+    <td><h2><a href="https://omnios.org">OmniOS</a></h2><br>
+      GCC build <br>(--disable-pam)
+    </td>
     <td align="center"><!-- x86_64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/omnios_r151060_x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/omnios_r151060_x86_64.yml/badge.svg" alt="OmniOS r151060"></a><br>
