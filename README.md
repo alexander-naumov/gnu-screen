@@ -83,6 +83,35 @@ windows.
     </td>
   </tr>
 
+ <!-- fedora -->
+  <tr>
+    <td><h2>fedora</h2>clang and GCC build</td>
+    <td align="center"><!-- x86_64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-45-x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-45-x86_64.yml/badge.svg" alt="fedora 45"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-44-x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-44-x86_64.yml/badge.svg" alt="fedora 44"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-43-x86_64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-43-x86_64.yml/badge.svg" alt="fedora 43"></a>
+    </td>
+    <td align="center"><!-- aarch64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-45-aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-45-aarch64.yml/badge.svg" alt="fedora 45"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-44-aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-44-aarch64.yml/badge.svg" alt="fedora 44"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-43-aarch64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-43-aarch64.yml/badge.svg" alt="fedora 43"></a>
+    </td>
+    <td align="center"><!-- riscv64 -->
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-45-riscv64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-45-riscv64.yml/badge.svg" alt="fedora 45"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-44-riscv64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-44-riscv64.yml/badge.svg" alt="fedora 44"></a><br>
+      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-43-riscv64.yml">
+        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/fedora-43-riscv64.yml/badge.svg" alt="fedora 43"></a>
+    </td>
+  </tr>
+
   <!-- macOS -->
   <tr>
     <td><h2>macOS</h2>clang build<br>(--disable-pam)</td>
