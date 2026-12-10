@@ -15,20 +15,22 @@ jobs:
             --platform linux/amd64 \
             -v "${{ github.workspace }}:/work" \
             -w /work \
-            fedora:43 \
+            "registry.fedoraproject.org/fedora-minimal:43" \
             sh -c '
               set -ex
               uname -a
               cat /etc/fedora-release
               env | sort
 
-              dnf install -y --setopt=install_weak_deps=False \
-                bash gcc make autoconf automake ncurses-devel pam-devel libxcrypt-devel
+              PM=$(command -v dnf5 || command -v dnf || command -v microdnf)
+              "$PM" install -y --setopt=install_weak_deps=False \
+                bash gcc make autoconf automake ncurses-devel libxcrypt-devel pam-devel
 
               cd src
               ls -lah
               ./autogen.sh
-              ./configure CFLAGS="-Wall"
+              ./configure --enable-pam CFLAGS="-Wall"
+              grep -E "^#define USE_PAM" config.h
               make -j"$(nproc)"
 
               ./screen -v

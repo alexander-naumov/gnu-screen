@@ -5,10 +5,10 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   fedora:
     runs-on: ubuntu-latest
-    # Эмуляция QEMU: сборка в разы медленнее
     timeout-minutes: 240
     env:
       FEDORA_VERSION: "45"
+      REGISTRY_IMAGE: "registry.fedoraproject.org/fedora-minimal:45"
     steps:
       - uses: actions/checkout@v6
 
@@ -16,23 +16,28 @@ jobs:
         with:
           platforms: riscv64
 
-      - name: Load Fedora 45 riscv64 image
+      - name: Select Fedora 45 riscv64 image
         id: image
         run: |
           set -euo pipefail
+          if docker manifest inspect "$REGISTRY_IMAGE" 2>/dev/null | grep -q '"architecture": *"riscv64"'; then
+            echo "Using $REGISTRY_IMAGE"
+            echo "name=$REGISTRY_IMAGE" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "В $REGISTRY_IMAGE нет riscv64, пробую OCI-архив Fedora RISC-V"
           BASE="https://dl.fedoraproject.org/pub/alt/risc-v/release/${FEDORA_VERSION}/Container/riscv64/images/"
           FILE=$(curl -fsSL "$BASE" \
-            | grep -oE 'Fedora-Container-Base-Generic-[^"]*\.riscv64\.oci\.tar\.xz' \
-            | sort -u | tail -n1)
+            | grep -oE 'Fedora-Container-(Minimal-)?Base-Generic-[^"]*\.riscv64\.oci\.tar\.xz' \
+            | sort -u | tail -n1 || true)
           if [ -z "$FILE" ]; then
-            echo "Образ Fedora ${FEDORA_VERSION} riscv64 не найден в $BASE" >&2
+            echo "::error::Образ Fedora ${FEDORA_VERSION} riscv64 не найден ни в реестре, ни в $BASE"
             exit 1
           fi
           echo "Using $BASE$FILE"
           curl -fsSL -o image.oci.tar.xz "$BASE$FILE"
           IMAGE=$(docker load -i image.oci.tar.xz | sed -n 's/^Loaded image[^:]*: //p' | tail -n1)
           rm -f image.oci.tar.xz
-          echo "Loaded: $IMAGE"
           echo "name=$IMAGE" >> "$GITHUB_OUTPUT"
 
       - name: Build in Fedora 45 (riscv64)
@@ -48,13 +53,15 @@ jobs:
               cat /etc/fedora-release
               env | sort
 
-              dnf install -y --setopt=install_weak_deps=False \
-                bash gcc make autoconf automake ncurses-devel libxcrypt-devel
+              PM=$(command -v dnf5 || command -v dnf || command -v microdnf)
+              "$PM" install -y --setopt=install_weak_deps=False \
+                bash gcc make autoconf automake ncurses-devel libxcrypt-devel pam-devel
 
               cd src
               ls -lah
               ./autogen.sh
-              ./configure --disable-pam CFLAGS="-Wall"
+              ./configure --enable-pam CFLAGS="-Wall"
+              grep -E "^#define USE_PAM" config.h
               make -j"$(nproc)"
 
               ./screen -v
