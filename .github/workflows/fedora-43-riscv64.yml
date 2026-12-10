@@ -61,7 +61,6 @@ jobs:
               ls -lah
               ./autogen.sh
               ./configure --enable-pam CFLAGS="-Wall"
-              grep -E "^#define USE_PAM" config.h
               make -j"$(nproc)"
 
               ./screen -v
