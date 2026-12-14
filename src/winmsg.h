@@ -77,6 +77,7 @@ typedef enum {
 	WINESC_CMD_ARGS        = 'x',
 	WINESC_YEAR            = 'Y',
 	WINESC_year            = 'y',
+	WINESC_SEC             = 'z',  /* seconds (00-60) */
 	WINESC_REND_START      = '{',
 	WINESC_REND_END        = '}',
 	WINESC_REND_POP        = '-',

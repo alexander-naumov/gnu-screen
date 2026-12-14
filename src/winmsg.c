@@ -540,6 +540,15 @@ winmsg_esc_time_24h(WinMsgParseCtx *ctx)
 
 
 static void
+winmsg_esc_sec(WinMsgParseCtx *ctx)
+{
+   wmbc_printf(ctx->wmbc, "%02d", ctx->tm->tm_sec);
+   /* redraw every second */
+   *ctx->tick = 1;
+}
+
+
+static void
 winmsg_esc_win_num(WinMsgParseCtx *ctx)
 {
 	if (ctx->esc->num == 0)
@@ -683,6 +692,7 @@ winmsg_esc_handlers[256] = {
 	[WINESC_month]           = winmsg_esc_month_num,
 	[WINESC_YEAR]            = winmsg_esc_year_full,
 	[WINESC_year]            = winmsg_esc_year_short,
+	[WINESC_SEC]             = winmsg_esc_sec,
 	[WINESC_COND]            = winmsg_esc_cond,
 	[WINESC_COND_ELSE]       = winmsg_esc_cond_else,
 	[WINESC_HSTATUS]         = winmsg_esc_hstatus,

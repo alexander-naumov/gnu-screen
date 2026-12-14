@@ -6111,6 +6111,9 @@ all window numbers and names except the current one
 last two digits of the year number
 @item Y
 full year number
+@item z
+seconds of the current time, two digits (00-60). Using it makes
+screen redraw the status line every second.
 @item ?
 the part to the next @code{%?} is displayed only if a @code{%} escape
 inside the part expands to a non-empty string
