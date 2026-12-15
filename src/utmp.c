@@ -104,6 +104,11 @@ void SlotToggle(bool how)
 
 void SlotToggle(bool how)
 {
+	/* there may be no foreground window, e.g. on a blank display */
+	if (!fore) {
+		Msg(0, "No window.");
+		return;
+	}
 	if (fore->w_type != W_TYPE_PTY) {
 		Msg(0, "Can only work with normal windows.\n");
 		return;
