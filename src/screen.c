@@ -1243,9 +1243,6 @@ static void DoWait(void)
 	{
 		for (win = mru_window; win; win = win->w_prev_mru) {
 			if ((win->w_pid && pid == win->w_pid) || (win->w_deadpid && pid == win->w_deadpid)) {
-				/* child has ceased to exist */
-				win->w_pid = 0;
-
 				if (WIFSTOPPED(wstat)) {
 #ifdef SIGTTIN
 					if (WSTOPSIG(wstat) == SIGTTIN) {
@@ -1264,6 +1261,10 @@ static void DoWait(void)
 					if (killpg(pid, SIGCONT))
 						kill(pid, SIGCONT);
 				} else {
+					/* Child has ceased to exist. Clear w_pid only here:
+					 * a merely stopped child is still alive and must stay
+					 * associated with its window. */
+					win->w_pid = 0;
 					/* Screen will detect the window has died when the window's
 					 * file descriptor signals EOF (which it will do when the process in
 					 * the window terminates). So do this in a timeout of 10 seconds.
