@@ -1000,14 +1000,12 @@ int main(int argc, char **argv)
 		if (detached)
 			exit(0);
 		if (SocketMatch)
-			sprintf(socknamebuf, "%d.%s", MasterPid, SocketMatch);
+			snprintf(socknamebuf, sizeof(socknamebuf), "%d.%s", MasterPid, SocketMatch);
 		else
-			sprintf(socknamebuf, "%d.%s.%s", MasterPid, stripdev(attach_tty), HostName);
+			snprintf(socknamebuf, sizeof(socknamebuf), "%d.%s.%s", MasterPid, stripdev(attach_tty), HostName);
 		for (ap = socknamebuf; *ap; ap++)
 			if (*ap == '/')
 				*ap = '-';
-		if (strlen(socknamebuf) > FILENAME_MAX)
-			socknamebuf[FILENAME_MAX - 1] = 0;
 		snprintf(SocketPath + strlen(SocketPath), sizeof(SocketPath) - strlen(SocketPath), "/%s", socknamebuf);
 		SET_GUID();
 		Attacher();
@@ -1063,16 +1061,13 @@ int main(int argc, char **argv)
 
 	if (SocketMatch) {
 		/* user started us with -S option */
-		sprintf(socknamebuf, "%d.%s", (int)getpid(), SocketMatch);
+		snprintf(socknamebuf, sizeof(socknamebuf), "%d.%s", (int)getpid(), SocketMatch);
 	} else {
-		sprintf(socknamebuf, "%d.%s.%s", (int)getpid(), stripdev(attach_tty), HostName);
+		snprintf(socknamebuf, sizeof(socknamebuf), "%d.%s.%s", (int)getpid(), stripdev(attach_tty), HostName);
 	}
 	for (ap = socknamebuf; *ap; ap++)
 		if (*ap == '/')
 			*ap = '-';
-	if (strlen(socknamebuf) > FILENAME_MAX) {
-		socknamebuf[FILENAME_MAX] = 0;
-	}
 	snprintf(SocketPath + strlen(SocketPath), sizeof(SocketPath) - strlen(SocketPath), "/%s", socknamebuf);
 
 	ServerSocket = MakeServerSocket();
