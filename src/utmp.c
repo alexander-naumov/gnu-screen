@@ -211,10 +211,16 @@ void RemoveLoginSlot(void)
 		struct stat stb;
 		char *tty;
 		D_loginttymode = 0;
-		if ((tty = GetPtsPathOrSymlink(D_userfd)) && stat(tty, &stb) == 0 && stb.st_uid == real_uid && !CheckTtyname(tty)
+		/*
+		 * Operate on the open descriptor instead of a path: stat() and
+		 * chmod() on (different!) path names were racy and, when running
+		 * with elevated privileges, could be redirected via symlinks.
+		 * This mirrors RestoreLoginSlot(), which already uses fchmod().
+		 */
+		if ((tty = GetPtsPathOrSymlink(D_userfd)) && fstat(D_userfd, &stb) == 0 && stb.st_uid == real_uid && !CheckTtyname(tty)
 		    && ((int)stb.st_mode & 0777) != 0666) {
 			D_loginttymode = (int)stb.st_mode & 0777;
-			chmod(D_usertty, stb.st_mode & 0600);
+			fchmod(D_userfd, stb.st_mode & 0600);
 		}
 	}
 }
