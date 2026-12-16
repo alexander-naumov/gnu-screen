@@ -522,6 +522,9 @@ int main(int argc, char **argv)
 						SocketMatch = *++argv;
 						argc--;
 					}
+					/* "-wipe" is a long option: stop scanning this argument,
+					 * otherwise "ipe" would be parsed as -i -p -e. */
+					ap = NULL;
 					break;
 				case 'L':
 					if (!strcmp(ap + 1, "ogfile")) {
