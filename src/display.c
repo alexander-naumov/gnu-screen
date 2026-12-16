@@ -1160,10 +1160,11 @@ void ScrollV(int xs, int ys, int xe, int ye, int n, int bce)
 void SetAttr(int new)
 {
 	int i, j, old, typ;
-	old = D_rend.attr;
 
 	if (!display)
 		return;
+	/* read D_rend only after display is known to be valid */
+	old = D_rend.attr;
 	if (old == new)
 		return;
 	D_rend.attr = new;
