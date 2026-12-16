@@ -2240,7 +2240,8 @@ void Flush(int progress)
 			pfd[0].fd = D_userfd;
 			pfd[0].events = POLLOUT;
 
-			wr = poll(pfd, ARRAY_SIZE(pfd), progress / 1000);
+			/* progress is given in seconds, poll() wants milliseconds */
+			wr = poll(pfd, ARRAY_SIZE(pfd), progress * 1000);
 
 			if (wr == -1) {
 				if (errno == EINTR)
