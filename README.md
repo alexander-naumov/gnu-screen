@@ -35,24 +35,18 @@ windows.
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_x86_64.yml/badge.svg" alt="Ubuntu 26.04"></a><br>
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_x86_64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_x86_64.yml/badge.svg" alt="Ubuntu 24.04"></a><br>
-      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_x86_64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_x86_64.yml/badge.svg" alt="Ubuntu 22.04"></a>
     </td>
     <td align="center"><!-- aarch64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_aarch64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_aarch64.yml/badge.svg" alt="Ubuntu 26.04"></a><br>
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_aarch64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_aarch64.yml/badge.svg" alt="Ubuntu 24.04"></a><br>
-      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_aarch64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_aarch64.yml/badge.svg" alt="Ubuntu 22.04"></a>
     </td>
     <td align="center"><!-- riscv64 -->
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_riscv64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_26_04_riscv64.yml/badge.svg" alt="Ubuntu 26.04"></a><br>
       <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_riscv64.yml">
         <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_24_04_riscv64.yml/badge.svg" alt="Ubuntu 24.04"></a><br>
-      <a href="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_riscv64.yml">
-        <img src="https://github.com/alexander-naumov/gnu-screen/actions/workflows/ubuntu_22_04_riscv64.yml/badge.svg" alt="Ubuntu 22.04"></a>
     </td>
   </tr>
 
