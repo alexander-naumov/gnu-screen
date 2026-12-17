@@ -6043,6 +6043,10 @@ char *AddWindows(WinMsgBufContext *wmbc, int len, int flags, int where)
 	}
 
 	cur = GetWindowByNumber(where);
+	if (cur == NULL && (flags & 4)) {
+		*s = 0;
+		return ss;
+	}
 
 	for (win = (flags & 4) ? cur->w_next : first_window; win; win = win->w_next) {
 		uint64_t rend = 0;
