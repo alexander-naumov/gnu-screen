@@ -351,8 +351,10 @@ static int parse_input_int(const char *buf, size_t len, int *val)
 {
 	int x = 0;
 	size_t i;
-	if (len >= 1 && ((*buf == 'U' && buf[1] == '+') || (*buf == '0' && (buf[1] == 'x' || buf[1] == 'X')))) {
+	if (len >= 2 && ((*buf == 'U' && buf[1] == '+') || (*buf == '0' && (buf[1] == 'x' || buf[1] == 'X')))) {
 		x = 0;
+		if (len > 2 + 6)	/* at most 6 hex digits (U+10FFFF) */
+			return 0;
 		for (i = 2; i < len; i++) {
 			if (buf[i] >= '0' && buf[i] <= '9')
 				x = x * 16 | (buf[i] - '0');
@@ -365,12 +367,16 @@ static int parse_input_int(const char *buf, size_t len, int *val)
 		}
 	} else if (buf[0] == '0') {
 		x = 0;
+		if (len > 1 + 7)	/* at most 7 octal digits */
+			return 0;
 		for (i = 1; i < len; i++) {
 			if (buf[i] < '0' || buf[i] > '7')
 				return 0;
 			x = x * 8 | (buf[i] - '0');
 		}
 	} else
+		return 0;
+	if (x > 0x10FFFF)	/* not a valid Unicode code point */
 		return 0;
 	*val = x;
 	return 1;
