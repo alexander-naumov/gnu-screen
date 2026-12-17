@@ -3325,7 +3325,8 @@ static void DoCommandSessionname(struct action *act)
 			OutputMsg(errno, "%s: failed to rename(%s, %s)", rc_name, SocketPath, buf);
 			return;
 		}
-		strncpy(SocketPath, buf, ARRAY_SIZE(SocketPath));
+		strncpy(SocketPath, buf, ARRAY_SIZE(SocketPath) - 1);
+		SocketPath[ARRAY_SIZE(SocketPath) - 1] = '\0';
 		MakeNewEnv();
 		WindowChanged(NULL, WINESC_SESS_NAME);
 	}
