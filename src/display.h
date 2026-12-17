@@ -88,75 +88,75 @@ struct Display {
 	Canvas d_canvas;		/* our canvas slice */
 	Canvas *d_cvlist;		/* the canvases of this display */
 	Canvas *d_forecv;		/* current input focus */
-	Layout *d_layout;	/* layout we're using */
-	void (*d_processinput) (char *, size_t);
+	Layout *d_layout;		/* layout we're using */
+	void  (*d_processinput) (char *, size_t);
 	struct pwdata *d_processinputdata;	/* data for processinput */
-	int d_vpxmin, d_vpxmax;		/* min/max used position on display */
-	Window *d_fore;		/* pointer to fore window */
+	int     d_vpxmin, d_vpxmax;	/* min/max used position on display */
+	Window *d_fore;			/* pointer to fore window */
 	Window *d_other;		/* pointer to other window */
-	int   d_nonblock;		/* -1 don't block if obufmax reached */
+	int     d_nonblock;		/* -1 don't block if obufmax reached */
 					/* >0: block after nonblock secs */
-	char  d_termname[MAXTERMLEN + 1]; /* $TERM */
-	char	*d_tentry;		/* buffer for tgetstr */
+	char    d_termname[MAXTERMLEN + 1]; /* $TERM */
+	char   *d_tentry;		/* buffer for tgetstr */
 	char	d_tcinited;		/* termcap inited flag */
 	int	d_width, d_height;	/* width/height of the screen */
-	int	d_defwidth, d_defheight;	/* default width/height of windows */
+	int	d_defwidth, d_defheight;/* default width/height of windows */
 	int	d_top, d_bot;		/* scrollregion start/end */
 	int	d_x, d_y;		/* cursor position */
 	struct mchar d_rend;		/* current rendition */
 	char	d_atyp;			/* current attribute types */
-	int   d_mbcs;			/* saved char for multibytes charset */
-	int   d_encoding;		/* what encoding type the display is */
-	int   d_decodestate;		/* state of our decoder */
-	int   d_realfont;		/* real font of terminal */
+	int     d_mbcs;			/* saved char for multibytes charset */
+	int     d_encoding;		/* what encoding type the display is */
+	int     d_decodestate;		/* state of our decoder */
+	int     d_realfont;		/* real font of terminal */
 	bool	d_insert;		/* insert mode flag */
 	int	d_keypad;		/* application keypad flag */
 	int	d_cursorkeys;		/* application cursorkeys flag */
 	bool	d_revvid;		/* reverse video */
 	int	d_curvis;		/* cursor visibility */
-	HardStatus	d_has_hstatus;		/* display has hardstatus line */
-	bool d_hstatus;		/* hardstatus used */
+	HardStatus	d_has_hstatus;	/* display has hardstatus line */
+	bool    d_hstatus;		/* hardstatus used */
 	int	d_lp_missing;		/* last character on bot line missing */
-	int	d_mouse;			/* mouse mode */
+	int	d_mouse;		/* mouse mode */
 	int	d_extmouse;		/* extended mouse mode */
 	struct mouse_parse d_mouse_parse;	/* state of mouse code parsing */
 	int	d_mousetrack;		/* set when user wants to use mouse even when the window
 					   does not */
-	int   d_bracketed;		/* bracketed paste mode */
-	int   d_cursorstyle;		/* cursor style */
-	int   d_xtermosc[8];		/* osc used */
+	int     d_bracketed;		/* bracketed paste mode */
+	int     d_cursorstyle;		/* cursor style */
+	int     d_xtermosc[8];		/* osc used */
 	struct mchar d_lpchar;		/* missing char */
 	struct timeval d_status_time;	/* time of status display */
-	DisplayStatus   d_status;			/* is status displayed? */
+	DisplayStatus   d_status;	/* is status displayed? */
 	char	d_status_bell;		/* is it only a vbell? */
 	int	d_status_len;		/* length of status line */
-	char *d_status_lastmsg;		/* last displayed message */
-	int   d_status_buflen;		/* last message buffer len */
+	char   *d_status_lastmsg;	/* last displayed message */
+	int     d_status_buflen;	/* last message buffer len */
 	int	d_status_lastx;		/* position of the cursor */
 	int	d_status_lasty;		/*   before status was displayed */
-	int   d_status_obuflen;		/* saved obuflen */ 
-	int   d_status_obuffree;	/* saved obuffree */ 
+	int     d_status_obuflen;	/* saved obuflen */
+	int     d_status_obuffree;	/* saved obuffree */
 	int	d_status_obufpos;	/* end of status position in obuf */
-	Event d_statusev;	/* timeout event */
-	Event d_hstatusev;	/* hstatus changed event */
+	Event   d_statusev;		/* timeout event */
+	Event   d_hstatusev;		/* hstatus changed event */
 	int	d_kaablamm;		/* display kaablamm msg */
 	struct action *d_ESCseen;	/* Was the last char an ESC (^a) */
 	pid_t	d_userpid;		/* pid of attacher */
 	char	d_usertty[MAXPATHLEN];	/* tty we are attached to */
 	int	d_userfd;		/* fd of the tty */
-	Event d_readev;		/* userfd read event */
-	Event d_writeev;		/* userfd write event */
-	Event d_blockedev;	/* blocked timeout */
+	Event   d_readev;		/* userfd read event */
+	Event   d_writeev;		/* userfd write event */
+	Event   d_blockedev;		/* blocked timeout */
 	struct mode d_OldMode;		/* tty mode when screen was started */
 	struct mode d_NewMode;		/* New tty mode */
 	int	d_flow;			/* tty's flow control on/off flag*/
-	int   d_intrc;			/* current intr when flow is on */
-	char *d_obuf;			/* output buffer */
-	int   d_obuflen;		/* len of buffer */
+	int     d_intrc;		/* current intr when flow is on */
+	char   *d_obuf;			/* output buffer */
+	int     d_obuflen;		/* len of buffer */
 	int	d_obufmax;		/* len where we are blocking the pty */
 	int	d_obuflenmax;		/* len - max */
-	char *d_obufp;			/* pointer in buffer */
-	int   d_obuffree;		/* free bytes in buffer */
+	char   *d_obufp;		/* pointer in buffer */
+	int     d_obuffree;		/* free bytes in buffer */
 	bool	d_auto_nuke;		/* autonuke flag */
 	int	d_nseqs;		/* number of valid mappings */
 	int	d_aseqs;		/* number of allocated mappings */
@@ -164,29 +164,29 @@ struct Display {
 	unsigned char *d_seqp;		/* pointer into keymap array */
 	int	d_seql;			/* number of parsed chars */
 	unsigned char *d_seqh;		/* last hit */
-	Event d_mapev;		/* timeout event */
+	Event   d_mapev;		/* timeout event */
 	int	d_dontmap;		/* do not map next */
 	int	d_mapdefault;		/* do map next to default */
-	union	tcu d_tcs[T_N];		/* terminal capabilities */
-	char *d_attrtab[NATTR];		/* attrib emulation table */
-	char  d_attrtyp[NATTR];		/* attrib group table */
-	int   d_hascolor;		/* do we support color */
+	union tcu d_tcs[T_N];		/* terminal capabilities */
+	char   *d_attrtab[NATTR];	/* attrib emulation table */
+	char    d_attrtyp[NATTR];	/* attrib group table */
+	int     d_hascolor;		/* do we support color */
 	char	d_c0_tab[256];		/* conversion for C0 */
 	char ***d_xtable;		/* char translation table */
 	int	d_UPcost, d_DOcost, d_LEcost, d_NDcost;
 	int	d_CRcost, d_IMcost, d_EIcost, d_NLcost;
-	int   d_printfd;		/* fd for vt100 print sequence */
+	int     d_printfd;		/* fd for vt100 print sequence */
 #ifdef ENABLE_UTMP
-	slot_t d_loginslot;		/* offset, where utmp_logintty belongs */
+	slot_t  d_loginslot;		/* offset, where utmp_logintty belongs */
 	struct utmpx d_utmp_logintty;	/* here the original utmp structure is stored */
-	int   d_loginttymode;
+	int     d_loginttymode;
 #endif
-	int   d_blocked;
-	int   d_blocked_fuzz;
-	Event d_idleev;		/* screen blanker */
+	int     d_blocked;
+	int     d_blocked_fuzz;
+	Event   d_idleev;		/* screen blanker */
 	pid_t   d_blankerpid;
-	Event d_blankerev;
-	Event d_mousetimeoutev;		/* mouse sequence timeout event */
+	Event   d_blankerev;
+	Event   d_mousetimeoutev;	/* mouse sequence timeout event */
 };
 
 #define DISPLAY(x) display->x
