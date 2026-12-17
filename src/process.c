@@ -3981,6 +3981,10 @@ static void DoCommandDigraph(struct action *act)
 			return;
 		}
 		i = digraph_find(args[0]);
+		if (i >= MAX_DIGRAPH) {
+			OutputMsg(0, "digraph table is full (max %d entries)", MAX_DIGRAPH);
+			return;
+		}
 		digraphs[i].d[0] = args[0][0];
 		digraphs[i].d[1] = args[0][1];
 		if (!parse_input_int(args[1], argl[1], &digraphs[i].value)) {
@@ -6869,7 +6873,7 @@ static void digraph_fn(char *buf, size_t len, void *data)
 		return;
 	if (!parse_input_int(buf, len, &x)) {
 		i = digraph_find(buf);
-		if ((x = digraphs[i].value) <= 0) {
+		if (i >= (int)ARRAY_SIZE(digraphs) || (x = digraphs[i].value) <= 0) {
 			Msg(0, "Unknown digraph");
 			return;
 		}
