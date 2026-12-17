@@ -3742,10 +3742,15 @@ static void DoCommandAclgrp(struct action *act)
 		g = u->u_group;
 		while (g) {
 			ngroups++;
-			sprintf(p, "%s ", g->u->u_name);
-			p += strlen(p);
-			if (p > buf + 200)
+			size_t left = sizeof(buf) - (size_t)(p - buf);
+			int n = snprintf(p, left, "%s ", g->u->u_name);
+			if (n < 0 || (size_t)n >= left) {
+				/* does not fit: drop the partial entry and stop */
+				*p = '\0';
+				ngroups--;
 				break;
+			}
+			p += n;
 			g = g->next;
 		}
 		if (ngroups)
