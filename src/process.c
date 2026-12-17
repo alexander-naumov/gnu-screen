@@ -6794,8 +6794,11 @@ static void suFin(char *buf, size_t len, void *data)
 		strcpy(p = i->pw2, "\377");
 		l = ARRAY_SIZE(i->pw2) - 1;
 	}
-	if (buf && len)
-		strncpy(p, buf, 1 + ((l < len) ? l : len));
+	if (buf && len) {
+		size_t n = (l < len) ? l : len;
+		memcpy(p, buf, n);
+		p[n] = '\0';
+	}
 	if (!*i->name)
 		Input("Screen User: ", ARRAY_SIZE(i->name) - 1, INP_COOKED, suFin, (char *)i, 0);
 	else if (!*i->pw1)
@@ -6805,6 +6808,7 @@ static void suFin(char *buf, size_t len, void *data)
 	else {
 		if ((p = DoSu(i->up, i->name, i->pw2, i->pw1)))
 			Msg(0, "%s", p);
+		explicit_bzero(i, sizeof(*i));
 		free((char *)i);
 	}
 }
