@@ -1,0 +1,889 @@
+======================================================================
+ GNU SCREEN: HARDSTATUS AND STRING ESCAPES
+======================================================================
+
+Contents
+  1.  What is a "hardstatus"?
+  2.  Where the configuration lives
+  3.  Your first status line (5 minutes)
+  4.  How the format string works
+  5.  The syntax of one escape in detail
+  6.  Reference: all escape codes
+  7.  Colors and text attributes
+  8.  Aligning text: padding and truncation
+  9.  Conditionals: showing things only when needed
+ 10.  Running your own commands: backticks
+ 11.  The hardstatus command in all its forms
+ 12.  Ready-to-use examples (A - L)
+ 13.  Where else do these strings work? (caption, windowlist, ...)
+ 14.  Troubleshooting
+ 15.  Quick cheat sheet
+
+
+----------------------------------------------------------------------
+1. WHAT IS A "HARDSTATUS"?
+----------------------------------------------------------------------
+
+GNU screen is a terminal multiplexer: one terminal, many "windows".
+It is useful to always see which windows exist, which one is active,
+what time it is, and so on. screen can show this in a status line.
+
+There are three places where such text can appear:
+
+  hardstatus   A line for the whole display. Normally the last line
+               of the terminal. This is what most people configure.
+
+  caption      A line attached to each region (split pane).
+
+  windowlist   The table shown by the "windowlist" command
+               (interactive window chooser, Ctrl-A ").
+
+The text of all of them is described by a FORMAT STRING: ordinary
+text mixed with special codes that start with a percent sign (%).
+screen replaces each code with live information:
+
+    %H   ->  the host name
+    %n   ->  the number of the current window
+    %t   ->  the title of the current window
+    %c   ->  the current time, e.g. 14:35
+
+These codes are called "STRING ESCAPES". They are also used in
+the "windows" command, in some messages and in log file names.
+
+
+----------------------------------------------------------------------
+2. WHERE THE CONFIGURATION LIVES
+----------------------------------------------------------------------
+
+screen reads ~/.screenrc at startup (first /etc/screenrc,
+then $SCREENRC or $HOME/.screenrc; option -c FILE overrides the user
+file). One command per line. "#" starts a comment (except in quotes).
+Arguments may be in single or double quotes.
+
+IMPORTANT: in .screenrc, "$VAR" and "${VAR}" are replaced by
+environment variables. A "$" you want to keep must be written as "\$"
+or the string must be in single quotes. Single quotes protect the
+string completely. So for format strings, prefer SINGLE quotes:
+
+    hardstatus string '%H | %n %t'
+
+You can also test commands live without any file: press Ctrl-A then
+":" (colon), type the command, press Enter.
+
+    Ctrl-A :  hardstatus string '%H | %c'
+
+This is the fastest way to experiment. (Ctrl-A is the default command
+key. Your first test: Ctrl-A : hardstatus alwayslastline )
+
+
+----------------------------------------------------------------------
+3. YOUR FIRST STATUS LINE
+----------------------------------------------------------------------
+
+Step 1. Put this into ~/.screenrc:
+
+    hardstatus alwayslastline
+    hardstatus string '%H | window %n: %t | %c'
+
+Step 2. Start screen:   screen
+
+Step 3. The last line of the terminal now shows something like:
+
+    myserver | window 0: bash | 14:35
+
+What happened?
+  %H  host name        -> myserver
+  %n  window number    -> 0
+  %t  window title     -> bash
+  %c  time, 24 hours   -> 14:35
+  Everything else ("|", "window", ":") is plain text.
+
+Step 4. Press Ctrl-A c to create a second window. Number and title
+in the line change. Press Ctrl-A A to rename the window: the %t part
+changes immediately.
+
+Step 5. Try your own variations (Ctrl-A : hardstatus string '...'):
+
+    '%Y-%m-%d %c'          ->  2026-12-14 14:35
+    '%D %d %M %Y'          ->  Mon 14 Dec 2026
+    '[%S] %n'              ->  [work] 0      (session name)
+    '%O windows open'      ->  3 windows open
+
+If the line does not appear, see section 14 (Troubleshooting).
+
+
+----------------------------------------------------------------------
+4. HOW THE FORMAT STRING WORKS
+----------------------------------------------------------------------
+
+screen reads the string left to right:
+
+  * A normal character is copied unchanged.
+  * "%" starts an ESCAPE. screen reads the escape, computes its
+    value and continues after it.
+  * Inside a window's OWN hardstatus text (the one a program sets
+    itself, see section 11.4), the escape character is "^E" instead
+    of "%".
+  * An unknown code prints nothing.
+  * In a string that uses "%" as escape character, a "^" followed by
+    a character of ASCII value 64 or higher (for example "^E") becomes
+    the matching control character. "^^" and "^" followed by a lower
+    character print nothing.
+
+Some codes print text (%H, %t, %c), some change how following text
+looks (%{...}), some control layout (%= %< %>) and some logic (%? %:).
+
+
+----------------------------------------------------------------------
+5. THE SYNTAX OF ONE ESCAPE IN DETAIL
+----------------------------------------------------------------------
+
+    %  [+]  [-]  [0]  [number]  [L]  CODE
+
+All optional parts must appear in exactly this order
+(first "+", then "-", then "0", then the number, then "L"). Examples:
+
+    %t        plain code
+    %3n       code n with number 3 (field width 3)
+    %0c       time with leading zero (09:05 instead of " 9:05")
+    %-Lw      code w with "-" and "L": see section 6.3
+    %50>      code ">" with number 50
+
+What the modifiers mean:
+
+  number   %n and %= understand a length/number ("%3n" = 3 wide).
+           For %= it is a width in percent; for %> and %< also a
+           percentage. For the backtick it is the backtick ID.
+  0        On %c and %C: use "0" instead of space as filler.
+           On %=: the number is an ABSOLUTE position, not percent.
+  +        On %w: windows starting AFTER the current one.
+           On %=: position relative to the last absolute pad.
+  -        On %w: windows UP TO the current one.
+           On %=: position relative to the RIGHT margin.
+           On %O: only the current window group.
+  L        On %w and %W: also show the window flags.
+           On %=: do not truncate. On %>: mark cut text with "...".
+
+To get a literal percent sign into the line, use a backtick
+(section 10, example E).
+
+
+----------------------------------------------------------------------
+6. REFERENCE: ALL ESCAPE CODES
+----------------------------------------------------------------------
+
+6.1 Date and time
+-----------------
+  %c   Time, 24-hour:  " 9:05" / "13:48"   (%0c: "09:05")
+  %C   Time, 12-hour:  " 1:48"             (%0C: "01:48")
+       (the hour is padded with a SPACE to width 2 unless 0 is given)
+  %a   am / pm          %A   AM / PM        (PM from 12:00 on)
+  %d   Day of the month, always two digits (05)
+  %D   Day of the week, three letters: Mon, Wed, Fri
+  %m   Month number, always two digits (08)
+  %M   Month name, three letters: Jan, Aug, Dec
+  %y   Year, two digits (26)
+  %z   Seconds, always two digits (00-60): 07, 42
+  %Y   Year, four digits (2026)
+
+  Day and month names are always three English letters.
+  If the string contains %c or %C, screen redraws the line every
+  minute; with %z it redraws every second.
+
+  Examples:
+    '%D %d.%m.%y %c'      ->  Mon 14.12.26 14:35
+    '%D, %d %M %Y'        ->  Mon, 14 Dec 2026
+    '%c:%z'               ->  14:35:07   (redrawn every second)
+    '%C%a'                ->  " 2:35pm"   (leading space)
+    '%0C %A'              ->  02:35 PM
+
+6.2 The current window
+----------------------
+  %n   Window number (%3n: minimum width 3; "-" if no window)
+  %t   Window title (change it with Ctrl-A A)
+  %f   Window flags (see below)
+  %s   Window size, e.g. 80x24 ("--x--" if no window)
+  %x   The command running in the window, WITH arguments
+  %X   The command running in the window, WITHOUT arguments
+  %h   The window's own hardstatus text (set by programs, 11.4);
+       it is expanded with ^E as escape character
+  %O   Count of windows (width like %n; "%-O": only the windows of
+       the current window group, group windows not counted)
+  %g   Title of the window group the window belongs to
+  %T   tty device of the window (nothing if none)
+  %*   A "^" if the window has a tty, otherwise nothing
+  %N   Log file name of the window (only while logging is on)
+
+  Which of %n %t %f %g %h %S %H ... set the condition for %? (see
+  section 9) is listed in section 9.
+
+  Window flags (from the "windows" command,):
+    *   current window            -   previous window
+    $   window is logged in      !   background window got a bell
+    @   background window with monitored activity
+    (L) output logging is on      &   window used by another user
+    Z   zombie window
+
+  Examples:
+    '%n:%t'               ->  1:vim
+    '%n%f %t'             ->  1* vim
+    '%t (%X)'             ->  vim (vim)         (X = program name)
+    '%t: %x'              ->  vim: vim notes.txt
+    '%s'                  ->  80x23
+    '%T'                  ->  /dev/pts/3
+
+6.3 All windows (the window list)
+---------------------------------
+  %w   All windows: number, flags(*), title  e.g. "0 bash  1 vim"
+  %W   All windows EXCEPT the current one
+  %-w  All windows UP TO the current one
+  %+w  All windows STARTING WITH THE WINDOW AFTER the current one
+  L    adds the window flags:  %-Lw  %+Lw  %Lw  %LW
+       (without L the flags are NOT shown)
+
+  How to read the classic pattern:
+
+     %-Lw  %{...}%n%f %t%{-}  %+Lw
+     ^^^^^  ^^^^^^^^^^^^^^^^   ^^^^^
+     before   current window   after
+
+  Always the same three parts:
+     %-Lw   windows on the left
+     ...    the current window, written by yourself with %n %f %t
+            so you can color it
+     %+Lw   windows on the right
+  "-" means "up to the current window", "+" means "starting after
+  it". Use the pattern above as written (see also section 8.4).
+
+  Examples (3 windows: 0 bash, 1 vim [current], 2 top):
+    '%Lw'                 ->  0$ bash  1* vim  2- top   (approx.)
+    '%LW'                 ->  0$ bash  2- top
+
+  Note: only with L the flags are shown (%Lw -> 1* vim);
+  plain %w shows just numbers and titles.
+
+6.4 Session and system
+----------------------
+  %H   Host name              %S   Session name
+  %p   PID of the screen process
+       (%+p inside a display: PID of the attached user's client)
+
+  Examples:
+    '%H'                  ->  myserver
+    '%S'                  ->  work           (screen -S work)
+    '%H:%S'               ->  myserver:work
+
+  There is no load average code. Use a backtick (section 10).
+
+6.5 State flags (for conditionals)
+----------------------------------
+  %F   Sets "true" if this region has the focus
+       (%-F: sets "true" if it does NOT have the focus)
+  %P   Sets "true" if the current region is in copy/paste mode
+  %E   Sets "true" if the escape (command) key has been pressed
+
+  They print nothing themselves; they are used inside %? ... %?.
+
+6.6 Layout and logic
+--------------------
+  %{...}   Color/attribute change (section 7)
+  %{-}     Restore the attributes from before the last change
+  %=       Pad with spaces (section 8)
+  %<       Truncate at this position, no padding
+  %>       Mark the text position kept when truncating
+  %?  %:   Conditional (section 9)
+  %`       Output of a backtick command (section 10)
+  A literal "%" is produced by a backtick (section 10, example E).
+
+
+----------------------------------------------------------------------
+7. COLORS AND TEXT ATTRIBUTES
+----------------------------------------------------------------------
+
+7.1 Syntax
+----------------
+
+    %{ [attribute modifier] [color description] }
+
+Example:   %{+b 1}    -> add bold, red text
+           %{= 7;4}   -> reset attributes, white text on blue
+
+The change types (the first character of the modifier):
+
+    +   add the given attributes to the current ones
+    -   remove the given attributes
+    !   invert the given attributes
+    =   set exactly the given attributes (empty: none)
+
+Without any change type, attributes are replaced and unspecified
+colors are reset. WITH a change type, unspecified colors stay as
+they are. This is the most useful difference to remember:
+
+    %{+b}      bold ON, colors unchanged
+    %{b}       attributes become "bold", colors reset
+    %{+b 1}    bold ON and red foreground
+
+Attributes (letters):
+    d  dim      u  underline    b  bold
+    r  reverse  i  italic       l  blinking
+
+Colors:
+    0 - 7      basic ANSI colors
+    0 - 255    256-color palette
+    x...       truecolor as hexadecimal starting with "x"
+    #RGB / #RRGGBB   truecolor in HTML notation
+    The foreground and background are separated by ";":
+       "7;0"  or  "#FFFFFF;#000000"   white on black
+       "7"    foreground only          ";1"  background only
+
+Basic ANSI numbers:
+    0 black    1 red      2 green    3 yellow
+    4 blue     5 magenta  6 cyan     7 white
+    8-15 are the bright variants in 256-color mode
+    (for example 10 is bright green).
+
+    "-"   as a color means "terminal default color".
+    "%{-}" (alone) restores the state before the last change; it
+    "pops one level" of a color stack.
+
+Letter colors (older notation): k=black r=red g=green y=yellow
+b=blue m=magenta c=cyan w=white, UPPERCASE=bright, d=default,
+"."=unchanged. Example: "%{= kG}". This guide uses numbers and #hex.
+
+Truecolor (#hex): add this to .screenrc, because screen cannot
+detect it:      truecolor on
+Terminals that support it include iTerm2, Konsole, st. xterm accepts
+truecolor but converts it to 256 colors.
+
+Limits: at most MAX_WINMSG_REND style changes per string, and
+one style text is limited to 127 characters.
+
+7.2 Examples
+------------
+    %{+b 1}ERROR%{-} ok          bold red "ERROR", then normal text
+    %{= 0;2} OK %{-}              black on green label
+    %{#F00;#FFA}alert%{-}         bright red on pale yellow
+    %{+u}link%{-u}                underline on, then underline off
+    %{+b 3}warn%{-}               bold yellow
+    %{!r}inverted%{!r}            reverse video on and off
+    %{;1}  %{-}                   only the background is red
+    %{= 7;#336699} text           mix of ANSI and hex colors
+
+Tip: always end a colored piece with %{-} so the color does not
+leak into the rest of the line.
+
+7.3 Related color commands
+--------------------------------
+  attrcolor ATTRIB "MODIFIER"
+      Change the color when an attribute is used.
+        attrcolor b "R"       bold text becomes bright red
+        attrcolor u "-u b"    use blue text instead of underline
+        attrcolor b ".I"      bold text gets bright colors
+        attrcolor i "+b"      bright colored text also bold
+      (pseudo attributes: "i" = high-intensity foreground,
+       "I" = high-intensity background)
+
+  rendition (bell | monitor | silence | so) FORMAT
+      How titles of windows with bell/monitor/silence flags are
+      shown in caption, hardstatus and windowlist. "so" controls
+      message and selection highlighting. Defaults: monitor "=b ",
+      bell "=ub ", silence "=u ". Quote formats with spaces.
+        rendition bell  "+b 1"      bell windows: bold red
+        rendition monitor "=b 2"    activity windows: bold green
+        rendition so "+b 7;4"       messages: bold white on blue
+      ("sorendition" is deprecated; use "rendition so".)
+
+
+----------------------------------------------------------------------
+8. ALIGNING TEXT: PADDING AND TRUNCATION
+----------------------------------------------------------------------
+
+The line has the width of your terminal. To put one thing on the left
+and another on the right you use padding.
+
+8.1 %= (padding)
+----------------------
+"%=" pads the string with spaces (like TeX's hfill).
+
+  %=         Without a number all free space is shared by all %=.
+             One "%=" pushes the following text to the right edge:
+
+               '%H%=%c'          myserver ............ 14:35
+
+             Two "%=" center what is between them:
+
+               '%=%c%='          ......... 14:35 .........
+
+             Left / center / right in one line:
+
+               '%H%=%n:%t%=%c'
+
+  %50=       Pad up to 50% of the width.
+  %070=      (zero flag) pad to the ABSOLUTE position 70 characters.
+  %-10=      Pad relative to the RIGHT margin (10 chars from right).
+  %+10=      Pad relative to the last absolute pad position.
+  %L=        Do not truncate the text if the position is before
+             the current position. (By default text is truncated.)
+
+  Examples:
+    '%H%-8=%c'           clock occupies the last columns
+    '%{+b}%H%{-}%= %n'   bold host, number at the right edge
+    '%25=%t'             title starts at one quarter of the width
+
+8.2 %< (truncate, no fill)
+--------------------------
+Same as %= but only truncates, never fills with spaces.
+
+    '%-Lw%{+b}%n %t%{-}%+Lw%<'     window list, cut at the end
+
+8.3 %> (where to cut)
+---------------------
+When the text is too long screen cuts it. %> marks the text position
+that should be kept visible: screen moves that position to the given
+percentage of the available area.
+
+    %50>       keep this position around the middle
+    %L>        mark the cut with "..."
+
+Reading a typical string:
+
+    %-Lw%{+b 7;4}%50>%n%f* %t%{-}%+Lw%<
+
+  1. %-Lw       windows before (and the long form with flags)
+  2. %{+b 7;4}  highlight (bold white on blue)
+  3. %50>       mark: the current window should be near the middle
+  4. %n%f* %t   number, flags, "*", title of the current window
+  5. %{-}       back to normal
+  6. %+Lw       windows after the current one
+  7. %<         cut the rest if the line is too long
+
+8.4 Window list centered on the current window
+---------------------------------------------
+    hardstatus alwayslastline
+    hardstatus string '%-Lw%{#AAA;#006}%50>%n%f* %t%{-}%+Lw%<'
+
+The windows are centered at the current window and truncated to the
+available width. The current window is displayed white on blue.
+(with truecolor on; with plain 256 colors use e.g. '%{+b 7;4}').
+
+Variant with "..." when truncated:
+
+    hardstatus string '%-Lw%{+b 7;4}%L>%n%f* %t%{-}%+Lw%<'
+
+
+----------------------------------------------------------------------
+9. CONDITIONALS: SHOWING THINGS ONLY WHEN NEEDED
+----------------------------------------------------------------------
+
+Codes that set the condition when their text is NOT empty:
+  %f %g %H %h %S %t %w %W %`   (for the window list and a backtick: when the output is not empty)
+Codes that always set it:
+  %n %O
+Codes that set it by state:
+  %E (escape pressed)  %F (focus; %-F: no focus)  %P (copy mode)
+Codes that never set it (so they cannot be tested): %s %T %N %p %x %X
+%c %C %d %D %m %M %y %Y %a %A %* and %=.
+
+Syntax:
+
+    %?  TRUE-TEXT  %:  FALSE-TEXT  %?
+
+  * The first %? opens the block, the last %? closes it.
+  * "%:" and FALSE-TEXT are optional.
+  * "The part to the next %? is displayed only if a % escape inside
+    the part expands to a non-empty string."
+  * %F, %P and %E count as "true" when their state is on.
+
+Examples:
+
+ 1. Flags only if there are any (no empty brackets):
+      '%n%?[%f]%? %t'
+      -> window with flags:     1[*] vim
+      -> window without flags:  1 vim
+
+ 2. Hardstatus of the window only if set, else nothing:
+      '%t%? [%h]%?'
+      -> "bash"   or   "bash [user@host: ~/dir]"
+
+ 3. Different color for the focused region (caption):
+      caption always '%?%F%{+b 7;4}%:%{= 7;0}%?%3n %t'
+      The focused region is bold white on blue, others white on black.
+
+ 4. Caption with window number, title and hardstatus:
+      caption always '%?%F%{;1}%?%3n %t%? [%h]%?'
+      Shows number, title and the window's hardstatus (if set), with
+      a red background if the region has the focus.
+
+ 5. Show a notice while the command key is pending:
+      '%?%E%{+b 1} CMD %{-}%?%H'
+      After you press Ctrl-A a red "CMD" appears until you press the
+      next key.
+
+ 6. Mark copy mode:
+      '%?%P%{+b 3}COPY%{-}%:%t%?'
+
+ 7. If / else with a window flag:
+      '%?%f%{+b 1}%f%{-}%:-%? %t'
+      flags in red if present, otherwise a dash.
+
+Colors set inside a discarded branch are discarded as well.
+
+
+----------------------------------------------------------------------
+10. RUNNING YOUR OWN COMMANDS: BACKTICKS
+----------------------------------------------------------------------
+
+10.1 Definition
+---------------------
+
+    backtick ID LIFESPAN AUTOREFRESH COMMAND [ARGS...]
+    backtick ID                      (deletes backtick ID)
+
+    ID           a number you choose
+    LIFESPAN     seconds the output stays valid; after that the
+                 command is run again (when the escape is used)
+    AUTOREFRESH  after this many seconds screen refreshes the
+                 caption and hardstatus automatically
+    COMMAND      the program. Only the LAST LINE of its output is
+                 used.
+
+If LIFESPAN and AUTOREFRESH are both 0, the program must stay in the
+background and print a new line whenever there is news. screen runs it
+right away, stores the last line, and refreshes the status line each
+time a line arrives.
+
+Use it in the string with "%" + ID + "`" :   %1`   %12`
+
+The text a backtick prints may itself contain escapes, but the escape
+character there is ^E (octal 005), NOT "%". A plain "%" in the
+output of a backtick is printed literally.
+
+10.2 Examples
+-------------
+A) Load average, refreshed every 30 seconds:
+
+    backtick 1 30 30 sh -c "cut -d' ' -f1-3 /proc/loadavg"
+    hardstatus alwayslastline
+    hardstatus string '%H | load %1` | %c'
+
+B) Free memory in megabytes:
+
+    backtick 2 60 60 sh -c "free -m | awk '/Mem:/ {print $7 \"M free\"}'"
+    hardstatus string '%2` %= %c'
+
+  Remember "$" in .screenrc: inside double quotes screen would try to
+  replace $7. Use single quotes around the whole script:
+    backtick 2 60 60 sh -c 'free -m | awk "/Mem:/ {print \$7 \"M free\"}"'
+
+C) A small script that prints a line whenever something changes
+   (LIFESPAN 0, AUTOREFRESH 0): file ~/bin/netwatch.sh
+
+    #!/bin/sh
+    while true; do
+        ip -4 -o addr show scope global | awk '{print $4}' | head -n1
+        sleep 20
+    done
+
+   .screenrc:
+    backtick 3 0 0 /home/me/bin/netwatch.sh
+    hardstatus string '%H %3` %= %c'
+
+D) Git branch of a fixed directory:
+
+    backtick 4 15 15 sh -c 'git -C ~/project rev-parse --abbrev-ref HEAD'
+    hardstatus string '%t %= branch:%4`'
+
+E) Battery with color and a literal "%" (file ~/bin/battery.sh):
+
+    #!/bin/sh
+    # \005 is ^E, the escape character inside backtick output
+    printf '\005{+b 2}%s%%\005{-}\n' "$(cat /sys/class/power_supply/BAT0/capacity)"
+
+   .screenrc:
+    backtick 5 60 60 /home/me/bin/battery.sh
+    hardstatus string '%5` %= %c'
+
+   Here printf writes "%%" as one "%": this is the way to get a
+   literal percent sign into the status line.
+
+Keep backtick commands fast: a slow command delays the status line.
+If the ID does not exist nothing is printed.
+
+
+----------------------------------------------------------------------
+11. THE HARDSTATUS COMMAND IN ALL ITS FORMS
+----------------------------------------------------------------------
+
+Forms:
+
+    hardstatus [on | off]
+    hardstatus [always] firstline | lastline | message | ignore [string]
+    hardstatus string [string]
+
+11.1 on / off
+-------------
+Toggles whether screen uses the terminal's hardware status line for
+messages. With "off" messages are overlaid in reverse video on a
+display line. Default: on.
+
+11.2 What to do if the terminal has no hardstatus line
+------------------------------------------------------
+(The terminal's capabilities "hs", "ts", "fs", "ds" are not set.)
+
+    firstline    reserve the first display line for the hardstatus
+    lastline     reserve the last display line
+    message      use the screen message mechanism
+    ignore       never show the hardstatus
+
+"always" in front (alwayslastline, alwaysfirstline, ...) means: use
+this type EVEN IF the terminal has a hardstatus line. Most people
+want:
+
+    hardstatus alwayslastline
+    hardstatus alwaysfirstline        (status bar at the top)
+
+11.3 The string
+---------------
+    hardstatus string '...'
+
+Default is '%h' (the window's stored hardstatus text). Without an
+argument the current string is displayed (try:  Ctrl-A : hardstatus string ).
+You can combine the forms in one line:
+
+    hardstatus alwayslastline '%H %= %c'
+
+11.4 Hardstatus per window: defhstatus, hstatus, ESC sequences
+--------------------------------------------------------------
+screen keeps one hardstatus line for EVERY window. When you select
+a window the display's hardstatus is updated to that line (if the
+string contains %h). The text can be set by:
+
+  * the command           hstatus "text"       (current window)
+  * the default for new windows:   defhstatus "text"
+  * the ANSI sequence   ESC _ text ESC \   (Application Program Cmd)
+  * the xterm sequence  ESC ] 0 ; text BEL   (also ESC ] 1 / 2)
+
+By default new windows have an empty hardstatus line.
+
+Examples:
+    # in a shell, set the window's hardstatus text:
+    printf '\033_%s\033\\' "building project..."
+
+    # same with the xterm sequence:
+    printf '\033]0;%s\007' "backup running"
+
+    # make every new window start with its title in the hardstatus
+    # (inside window hardstatus the escape character is ^E, not %):
+    defhstatus "^Et"
+
+    # show the stored text in the status line:
+    hardstatus string '%H %= %h'
+
+    # shell prompt (bash) that always updates the hardstatus with the
+    # current directory:
+    PROMPT_COMMAND='printf "\033_%s\033\\" "${PWD/#$HOME/~}"'
+    hardstatus string '%-Lw%{+b}%n %t%{-}%+Lw %= %h'
+
+
+----------------------------------------------------------------------
+12. READY-TO-USE EXAMPLES
+----------------------------------------------------------------------
+
+Copy a block to ~/.screenrc. Each one starts with the line that turns
+the bar on. "truecolor on" is only needed for #hex colors.
+
+Example A. Minimal
+------------------
+    hardstatus alwayslastline
+    hardstatus string '%H | %n %t | %c'
+
+    myserver | 1 vim | 14:35
+
+Example B. Host left, clock right
+---------------------------------
+    hardstatus alwayslastline
+    hardstatus string '%{+b 6}%H%{-} %= %Y-%m-%d %c'
+
+    myserver                                  2026-12-14 14:35
+
+Example C. Window list, current window highlighted (basic ANSI)
+---------------------------------------------------------------
+    hardstatus alwayslastline
+    hardstatus string '%-Lw%{+b 7;4}%50>%n%f* %t%{-}%+Lw%<'
+
+    0$ bash  [1* vim]  2- top        (the middle one is white on blue)
+
+Example D. Truecolor version of the centered window list
+-------------------------------------------------------
+    truecolor on
+    hardstatus alwayslastline
+    hardstatus string '%-Lw%{#AAA;#006}%50>%n%f* %t%{-}%+Lw%<'
+
+Example E. Full bar: host | window list | date and time
+-------------------------------------------------------
+    hardstatus alwayslastline
+    hardstatus string '%{= 7;0}%H %{= 0;7} %{= 7;0}%-Lw%{+b 7;4}%50>%n%f* %t%{-}%+Lw%< %= %{+b 3}%D %d.%m. %{+b 7}%c%{-}'
+
+Example F. Session name and number of windows
+---------------------------------------------
+    hardstatus alwayslastline
+    hardstatus string '%{+b 2}[%S]%{-} %O windows %= %c'
+
+    [work] 3 windows                            14:35
+
+Example G. Command key and copy-mode indicators
+-----------------------------------------------
+    hardstatus alwayslastline
+    hardstatus string '%H %?%E%{+b 1} CMD %{-}%?%?%P%{+b 3} COPY %{-}%? %-Lw%{+b 7;4}%n%f* %t%{-}%+Lw%<'
+
+  A red "CMD" appears after Ctrl-A, a yellow "COPY" in copy mode.
+
+Example H. With load average (backtick)
+---------------------------------------
+    backtick 1 30 30 sh -c "cut -d' ' -f1-3 /proc/loadavg"
+    hardstatus alwayslastline
+    hardstatus string '%H %= %-w%{+b 7;4}%n %t%{-}%+w %= %1` %c'
+
+Example I. Status at the TOP, only the title and clock
+------------------------------------------------------
+    hardstatus alwaysfirstline
+    hardstatus string '%t%= %c'
+
+Example J. Bell / activity windows stand out
+--------------------------------------------
+    activity "Activity in window %n"
+    bell_msg "Bell in window %n"
+    rendition bell    "+b 1"
+    rendition monitor "+b 2"
+    hardstatus alwayslastline
+    hardstatus string '%-Lw%{+b 7;4}%50>%n%f* %t%{-}%+Lw%<'
+
+  Windows with a bell are red, windows with monitored activity are
+  green (Ctrl-A M switches monitoring on for a window).
+ "activity": '%' in the message is the window number.
+
+Example K. Caption for split regions
+------------------------------------
+    caption always '%?%F%{+b 7;4}%:%{= 7;0}%?%3n %t%? [%h]%?%='
+    hardstatus alwayslastline '%H %= %c'
+
+  "caption always" shows the caption even without a split.
+  "caption splitonly" (default) only when you split (Ctrl-A S).
+  "caption top" / "caption bottom" choose the position
+  (default: bottom). The default string is '%3n %t'.
+
+Example L. Window list with columns (windowlist)
+------------------------------------------------
+    windowlist title '%{+b}Num Name%=Flags%{-}'
+    windowlist string '%3n %{+b 6}%t%{-}%=%f'
+
+  Press Ctrl-A " . Default title "Num Name%=Flags" and default lines
+  "%3n %t%=%f". The region must be at least 10 columns by 6 lines.
+
+
+----------------------------------------------------------------------
+13. WHERE ELSE DO THESE STRINGS WORK?
+----------------------------------------------------------------------
+
+    hardstatus string "..."       status line
+    caption string "..."          captions of regions
+    caption always|splitonly "..."
+    windowlist string "..." / title "..."
+    windows "..."                 Ctrl-A w with your own format
+    defhstatus "..."              default window hardstatus
+                                  (escape char: ^E)
+    rendition ... "..."           attribute/color syntax only
+    attrcolor ATTRIB "..."        attribute/color syntax only
+    activity / bell_msg           "%" = window number only
+    logfile "..."                 STRING ESCAPES in the file name
+
+Example of "windows" with a format (: with a string the output
+size is unlimited, otherwise limited to 1024 bytes):
+
+    Ctrl-A : windows '%n:%t%f '
+
+Example of a log file named by date:
+
+    logfile "screenlog-%Y%m%d-%n.log"
+
+Codes that make sense only for a region (%F, %P) are meaningful in
+captions; in the hardstatus they depend on the current region.
+
+
+----------------------------------------------------------------------
+14. TROUBLESHOOTING
+----------------------------------------------------------------------
+
+Problem: I see no status line at all.
+  * Use "hardstatus alwayslastline" (the string alone is not enough
+    on terminals without a hardstatus line).
+  * Test live: Ctrl-A : hardstatus alwayslastline
+
+Problem: The string shows raw "%c" / "%H".
+  * Use the command "hardstatus string ..." (not "echo").
+
+Problem: A code prints nothing.
+  * The value may be empty (%f without flags, %h when no program set
+    one, %N without logging).
+  * Codes are case sensitive: %c is not %C, %x is not %X.
+
+Problem: My string with $ or quotes breaks.
+  * Use single quotes around format strings. In double quotes $VAR
+    is replaced. Write "\$" to protect a dollar sign.
+
+Problem: Colors wrong or missing.
+  * "%{= 7;4}": attribute part first, then colors, ";" between fg
+    and bg.
+  * #hex colors need "truecolor on" and a capable terminal.
+  * Always reset with %{-} after a highlighted part.
+
+Problem: The window list is cut off in the wrong place.
+  * Put %50> before the current window and %< at the very end.
+
+Problem: Backtick shows nothing.
+  * Test the command in a shell. Only the LAST line of output is
+    used. Check the ID in the string: %1` needs "backtick 1 ...".
+
+Problem: The status line flickers or lags.
+  * Backtick commands too slow or AUTOREFRESH too small.
+
+Tip: if a string does not look as expected, test it live with
+Ctrl-A : and simplify it step by step.
+
+
+----------------------------------------------------------------------
+15. QUICK CHEAT SHEET
+----------------------------------------------------------------------
+
+  TIME/DATE   %c 24h  %C 12h (%0c %0C zero fill)  %a am/pm  %A AM/PM
+              %d day (2 digits)  %D weekday (3 letters)
+              %m month (2 digits)  %M name (3 letters)
+              %y 2-digit year  %Y 4-digit year  %z seconds
+  WINDOW      %n number  %t title  %f flags  %s size
+              %x cmd+args  %X cmd  %h window hstatus  %O count
+              %g group title  %T tty  %* "^" if tty  %N log file
+  WINDOW LIST %w all  %W all but current
+              %-w up to current  %+w after current  (L = with flags)
+  SYSTEM      %H host  %S session  %p PID
+  STATE       %F focus (%-F no focus)  %P copy mode
+              %E command key pressed
+  STYLE       %{+b 1} bold red   %{= 7;4} white on blue
+              %{#F00;#FFA} hex  %{-} go back
+              attributes d u b r i l   modifiers + - ! =
+              colors 0-7, 0-255, x.., #RGB, #RRGGBB; "fg;bg"
+  LAYOUT      %= pad (%50= %-10= %070=)   %< truncate
+              %50> keep near middle   %L> use "..."
+  LOGIC       %? yes %: no %?
+  EXTERNAL    %1`  output of backtick 1
+  LITERAL     a real "%" comes from a backtick (section 10)
+
+  CONFIG
+      hardstatus alwayslastline
+      hardstatus string '...'
+      caption always '...'
+      windowlist string '...'  /  windowlist title '...'
+      backtick ID LIFESPAN AUTOREFRESH COMMAND
+      rendition bell|monitor|silence|so "..."
+      attrcolor ATTRIB "..."
+      truecolor on
+      defhstatus '...'   hstatus '...'
