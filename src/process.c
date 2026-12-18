@@ -6817,8 +6817,9 @@ static void suFin(char *buf, size_t len, void *data)
 	else {
 		if ((p = DoSu(i->up, i->name, i->pw2, i->pw1)))
 			Msg(0, "%s", p);
+
 #if !defined(__NetBSD__) && !defined(__APPLE__)
-			explicit_bzero(i, sizeof(*i));
+		explicit_bzero(i, sizeof(*i));
 #endif
 		free((char *)i);
 	}
